@@ -68,7 +68,8 @@ public class PostService {
         post.setDataEdicao(Instant.now());
 
         Post salvo = postRepository.save(post);
-        indexadorService.reindexar(salvo.getId(), TipoReferencia.POST, Map.of(CampoIndexado.CONTEUDO, salvo.getContent()));
+        TipoReferencia tipo = salvo.getComentPostId() != null ? TipoReferencia.COMENTARIO : TipoReferencia.POST;
+        indexadorService.reindexar(salvo.getId(), tipo, Map.of(CampoIndexado.CONTEUDO, salvo.getContent()));
         return salvo;
     }
 

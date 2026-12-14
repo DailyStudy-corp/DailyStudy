@@ -377,6 +377,7 @@ const Posts = (() => {
       UI.closeModal();
       await renderFeed();
       await renderProfilePosts();
+      await refreshCommentModalIfOpen();
       UI.showToast('Post atualizado!', 'ok');
 
     } catch (err) {
@@ -415,6 +416,7 @@ const Posts = (() => {
       closeDeleteModal();
       await renderFeed();
       await renderProfilePosts();
+      await refreshCommentModalIfOpen();
       UI.showToast('Postagem excluída.', 'err');
 
     } catch (err) {
@@ -702,6 +704,15 @@ const Posts = (() => {
       console.error('Erro ao criar comentário:', err);
       UI.showToast(err.message, 'err');
     }
+  }
+
+  async function refreshCommentModalIfOpen() {
+    const modal = document.getElementById('commentModal');
+    if (!modal || modal.classList.contains('hidden') || !activeCommentPostId)
+      return;
+
+    await handleOpenPostModal(activeCommentPostId);
+    
   }
 
   async function handleLikeToggle(postId, buttonEl) {

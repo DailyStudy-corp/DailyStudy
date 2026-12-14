@@ -2,6 +2,7 @@ package com.dailystudy.backend.service;
 
 import com.dailystudy.backend.dto.EditarPostDTO;
 import com.dailystudy.backend.model.Post;
+import com.dailystudy.backend.model.TipoReferencia;
 import com.dailystudy.backend.repository.CurtidaRepository;
 import com.dailystudy.backend.repository.PostRepository;
 import com.dailystudy.backend.repository.UsuarioRepository;
@@ -16,7 +17,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -90,5 +92,28 @@ class PostServiceTest {
 
         assertThat(editado.getContent()).isEqualTo("texto novo");
         assertThat(editado.getDataEdicao()).isNotNull();
+    }
+
+    @Test
+    void editarPost_deComentario_reindexaComoComentario() {
+        Post comentario = postComImagem();
+        comentario.setComentPostId("p0");   // quem tem comentPostId é um comentário
+        when(postRepository.findById("p1")).thenReturn(Optional.of(comentario));
+        when(postRepository.save(any(Post.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        postService.editarPost("p1", new EditarPostDTO("texto novo", null), 1L);
+
+        verify(indexadorService).reindexar(eq("p1"), eq(TipoReferencia.COMENTARIO), anyMap());
+    }
+
+    @Test
+    void editarPost_dePost_reindexaComoPost() {
+        Post post = postComImagem();        // sem comentPostId: é um post
+        when(postRepository.findById("p1")).thenReturn(Optional.of(post));
+        when(postRepository.save(any(Post.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        postService.editarPost("p1", new EditarPostDTO("texto novo", null), 1L);
+
+        verify(indexadorService).reindexar(eq("p1"), eq(TipoReferencia.POST), anyMap());
     }
 }

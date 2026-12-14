@@ -708,11 +708,6 @@
   border-top: none;
 }
 
-/* ALT 2  - Esconde botões de editar/excluir e footer nas respostas */
-#commentModalRepliesList .post-actions {
-  display: none;
-}
-
 #commentModalRepliesList .post-footer {
   display: none;
 }
@@ -862,10 +857,6 @@
   border-top: none;
 }
 
-#commentModalRepliesList .post-actions {
-  display: none;
-}
-
 #commentModalRepliesList .post-footer {
   display: none;
 }
@@ -934,5 +925,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+#modalBackdrop,
+#deleteModalBackdrop {
+  z-index: 600;
 }
 
