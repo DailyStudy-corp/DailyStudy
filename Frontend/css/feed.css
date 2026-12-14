@@ -96,15 +96,16 @@
   border-radius: var(--r-md);
   overflow: hidden;
   border: 1px solid var(--border);
-  max-height: 280px;
   background: var(--bg-2);
+  container-type: inline-size;
 }
 
 .compose-img-preview img {
   width: 100%;
-  max-height: 280px;
-  object-fit: cover;
+  height: auto;
+  max-height: 125cqw;
   display: block;
+  object-fit: cover;
 }
 
 /* Botão ✕ para remover a imagem */
@@ -250,14 +251,18 @@
   border-radius: var(--r-md);
   overflow: hidden;
   border: 1px solid var(--border);
-  max-height: 480px;
   background: var(--bg-2);
   cursor: zoom-in;
+  display: flex;
+  justify-content: center;
+  container-type: inline-size;
 }
 
 .post-image img {
   width: 100%;
-  max-height: 480px;
+  max-width: 100%;
+  height: auto;
+  max-height: 125cqw;
   object-fit: cover;
   display: block;
   transition: transform var(--transition-slow);
@@ -585,6 +590,15 @@
   padding: 8px 18px;
   font-size: 0.82rem;
   white-space: nowrap;
+}
+
+.comment-form .compose-img-preview {
+  margin: 10px 0 0 46px;
+}
+
+.comment-form .compose-img-preview img {
+  max-height: 200px;
+  object-fit: contain;
 }
 
 .like-btn.active {

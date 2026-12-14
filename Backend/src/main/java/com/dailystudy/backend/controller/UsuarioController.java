@@ -52,14 +52,9 @@ public class UsuarioController {
     }
 
     @PutMapping("/me/img_perfil")
-    public ResponseEntity<Void> uploadImagemPerfil(@Valid @AuthenticationPrincipal Usuario usuarioLogado, @RequestBody ImagemPerfil dto){
+    public ResponseEntity<Void> uploadImagemPerfil(@AuthenticationPrincipal Usuario usuarioLogado, @Valid @RequestBody ImagemPerfil dto){
         if (usuarioLogado == null){
             return ResponseEntity.status(401).build();
-        }
-
-        if (!imageUrlValidator.isSafeImage(dto.img_perfil())
-                || !imageUrlValidator.isSafeImage(dto.banner_perfil())) {
-            return ResponseEntity.badRequest().build();
         }
 
         usuarioService.atualizarImgPerfil(usuarioLogado.getId(), dto);

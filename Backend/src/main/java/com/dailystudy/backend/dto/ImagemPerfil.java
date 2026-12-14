@@ -1,5 +1,7 @@
 package com.dailystudy.backend.dto;
 
-public record ImagemPerfil(String img_perfil, String banner_perfil) {
+import com.dailystudy.backend.validation.ImagemSegura;
+
+public record ImagemPerfil(@ImagemSegura String img_perfil,@ImagemSegura String banner_perfil) {
 
 }
