@@ -29,21 +29,13 @@ public class PostController {
     @PostMapping
     public ResponseEntity<Post> postar(@Valid @RequestBody PostCreateDTO dto, @AuthenticationPrincipal Usuario usuarioLogado) {
 
-        if (!imageUrlValidator.isSafeImage(dto.mediaUrl())){
-            return ResponseEntity.badRequest().build();
-        }
-
         Post novoPost = postService.criarPost(dto, usuarioLogado.getId());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(novoPost);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Post> editarPost(@Valid @PathVariable String id, @RequestBody EditarPostDTO dto, @AuthenticationPrincipal Usuario usuarioLogado) {
-
-        if (!imageUrlValidator.isSafeImage(dto.mediaUrl())){
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<Post> editarPost(@PathVariable String id, @Valid @RequestBody EditarPostDTO dto, @AuthenticationPrincipal Usuario usuarioLogado) {
 
         Post post = postService.editarPost(id, dto, usuarioLogado.getId());
 
@@ -70,11 +62,7 @@ public class PostController {
     }
 
     @PostMapping("/{id}/comentarios")
-    public ResponseEntity<Post> comentar(@Valid @PathVariable String id, @RequestBody ComentarioDTO dto, @AuthenticationPrincipal Usuario usuarioLogado){
-
-        if (!imageUrlValidator.isSafeImage(dto.mediaUrl())){
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<Post> comentar(@PathVariable String id, @Valid @RequestBody ComentarioDTO dto, @AuthenticationPrincipal Usuario usuarioLogado){
 
         Post comentario = postService.criarComentario(id, dto, usuarioLogado.getId());
 

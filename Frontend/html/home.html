@@ -448,6 +448,7 @@
     </div>
  
 <form id="commentForm" class="comment-form">
+
   <!-- ALTERAÇÃO 2 - Claude: Adicionado .comment-form-row para alinhar
        o avatar do usuário logado ao lado do campo de resposta -->
   <div class="comment-form-row">
@@ -462,8 +463,21 @@
         required
         autocomplete="off"
       />
+      <label for="commentImgInput" class="tool-btn comment-img-btn" title="Anexar imagem" aria-label="Anexar imagem ao comentário">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </svg>
+      </label>
+      <input type="file" id="commentImgInput" accept="image/*" aria-hidden="true"/>
       <button type="submit" class="btn-primary btn-sm" id="btnSubmitComment">Responder</button>
     </div>
+  </div>
+
+  <div id="commentImgPreview" class="compose-img-preview hidden">
+    <img id="commentPreviewImg" src="" alt="Prévia da imagem do comentário"/>
+    <button type="button" class="remove-img-btn" id="removeCommentImgBtn" title="Remover imagem" aria-label="Remover imagem">✕</button>
   </div>
 </form>
  

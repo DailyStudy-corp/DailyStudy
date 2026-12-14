@@ -166,6 +166,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  //Adicionar imagem no comentario
+  const commentImgInput = document.getElementById('commentImgInput');
+  if (commentImgInput) {
+    commentImgInput.addEventListener('change', event => {
+      const file = event.target.files[0];
+      if (file) Posts.handleCommentImageSelect(file);
+    });
+  }
+
+  //Remover a imagem do comentario
+  const removeCommentImgBtn = document.getElementById('removeCommentImgBtn');
+    if (removeCommentImgBtn) {
+    removeCommentImgBtn.addEventListener('click', () => Posts.clearPendingCommentImage());
+  }
+
   // Fechar modal de comentários pelo botão de fechar (X) ou botão Cancelar
   const closeCommentModalBtn = document.getElementById('closeCommentModalBtn');
   if (closeCommentModalBtn) {

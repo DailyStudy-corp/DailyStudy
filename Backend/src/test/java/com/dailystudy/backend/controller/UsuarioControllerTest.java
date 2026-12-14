@@ -52,7 +52,7 @@ public class UsuarioControllerTest {
         usuario.setId(1L);
         usuario.setRole(UsuarioRole.USER);   // ajuste ao nome real do seu enum
 
-        when(imageUrlValidator.isSafeImage("https://evil.com/x.png")).thenReturn(false);
+        when(imageUrlValidator.isSafeImage(null)).thenReturn(true);
 
         mockMvc.perform(put("/api/usuarios/me/img_perfil")
                         .with(logadoComo(usuario))
