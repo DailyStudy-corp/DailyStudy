@@ -16,7 +16,7 @@ public record PostFeedDTO(
         String comentPostId,
         long totalCurtidas,
         long totalComentarios,
-        boolean curtidoPorUsuario) {
+        boolean curtidoPeloUsuario) {
  
     public PostFeedDTO(Post post, String autorUsername, String autorImg, long totalCurtidas, long totalComentarios, boolean curtidoPorUsuario){
         this(

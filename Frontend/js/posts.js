@@ -123,7 +123,7 @@ const Posts = (() => {
 <div class="post-footer">
   <time class="post-ts">${fullDate}</time>
   <div class="post-interactions">
-    <button class="action-btn like-btn ${post.curtidoPorUsuario ? 'active' : ''}" data-action="like">
+    <button class="action-btn like-btn ${post.curtidoPeloUsuario ? 'active' : ''}" data-action="like">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
       </svg>
@@ -144,7 +144,7 @@ const Posts = (() => {
 
     // ALTERAÇÃO 2: clique no corpo do card (fora de botões) abre o modal
     if (!button) {
-        if (card.closest("commentModal")) return;
+        if (card.closest("#commentModal")) return;
         handleOpenPostModal(post.id);
         return;
     }
@@ -241,50 +241,41 @@ const Posts = (() => {
 
   // Renderiza os posts na aba de perfil.
   
-   async function renderProfilePosts() {
-    const container = document.getElementById('profileFeed');
-    const emptyEl   = document.getElementById('profileEmpty');
+   // ALTERAÇÃO D: helper compartilhado pelas duas abas do perfil
+async function fetchListaPerfil(url) {
+  const response = await fetch(url, { headers: { ...Auth.headers() } });
+  if (!response.ok) throw new Error(`Status ${response.status}`);
 
-    if (!container || !emptyEl) {
-        console.error('renderProfilePosts: #profileFeed ou #profileEmpty não encontrado no HTML');
-        return;
-    }
+  const lista = await response.json();
+  if (!Array.isArray(lista)) throw new Error('Resposta do servidor não é uma lista');
 
-    try {
-        // ALTERAÇÃO 1: endpoint de postagens do usuário logado
-        const response = await fetch('/api/posts/mine/postagens', {
-            headers: { ...Auth.headers() }
-        });
-
-        // ALTERAÇÃO 2: template string com crase para interpolar o status
-        if (!response.ok) throw new Error(`Status ${response.status}`);
-
-        const meusPosts = await response.json();
-
-        // ALTERAÇÃO 3: garante que é array antes de iterar
-        if (!Array.isArray(meusPosts)) {
-            throw new Error('Resposta do servidor não é uma lista');
-        }
-
-        window.meusPosts = meusPosts;
-        container.innerHTML = '';
-
-        if (meusPosts.length === 0) {
-            emptyEl.classList.remove('hidden');
-        } else {
-            emptyEl.classList.add('hidden');
-            meusPosts.forEach(post => container.appendChild(createPostCard(post)));
-        }
-
-        updateStats(meusPosts);
-
-    } catch (err) {
-        // ALTERAÇÃO 4: mensagem e stack completos no console
-        console.error('Erro ao carregar postagens do perfil:', err);
-        // ALTERAÇÃO 5: showToast recebe (mensagem, tipo) na ordem certa
-        UI.showToast('Erro ao carregar seus posts', 'err');
-    }
+  return lista;
 }
+
+// ALTERAÇÃO C: usa o helper e o renderExternalPosts já existente
+async function renderProfilePosts() {
+  try {
+    const meusPosts = await fetchListaPerfil('/api/posts/mine/postagens');
+
+    window.meusPosts = meusPosts;
+    renderExternalPosts(meusPosts, 'profileFeed', 'profileEmpty');
+    updateStats(meusPosts);
+  } catch (err) {
+    console.error('Erro ao carregar postagens do perfil:', err);
+    UI.showToast('Erro ao carregar seus posts', 'err');
+  }
+}
+   // ALTERAÇÃO E: aba Respostas, mesmo padrão da aba Postagens
+  async function renderProfileRespostas() {
+  try {
+    const respostas = await fetchListaPerfil('/api/posts/mine/respostas');
+    renderExternalPosts(respostas, 'profileRespostas', 'profileRespostasEmpty');
+  } catch (err) {
+    console.error('Erro ao carregar respostas do perfil:', err);
+    UI.showToast('Erro ao carregar suas respostas', 'err');
+  }
+}
+
 
   // Atualiza os números nos cards de estatísticas do perfil.
   function updateStats(posts) {
@@ -702,24 +693,53 @@ async function handleCreateComment(conteudo) {
     }
   }
  
- 
+   // - Abas do filtro entre posts e respostas 
+
+     // ALTERAÇÃO F: troca de aba Postagens | Respostas
+function activateProfileTab(tabName) {
+  const btnPostagens   = document.querySelector('[data-profile-tab="postagens"]');
+  const btnRespostas   = document.querySelector('[data-profile-tab="respostas"]');
+  const feedPosts      = document.getElementById('profileFeed');
+  const feedRespostas  = document.getElementById('profileRespostas');
+  const emptyPosts     = document.getElementById('profileEmpty');
+  const emptyRespostas = document.getElementById('profileRespostasEmpty');
+
+  const isPostagens = tabName === 'postagens';
+
+  btnPostagens.classList.toggle('active', isPostagens);
+  btnRespostas.classList.toggle('active', !isPostagens);
+  btnPostagens.setAttribute('aria-selected', String(isPostagens));
+  btnRespostas.setAttribute('aria-selected', String(!isPostagens));
+
+  feedPosts.classList.toggle('hidden', !isPostagens);
+  feedRespostas.classList.toggle('hidden', isPostagens);
+
+  // O estado vazio só aparece quando renderExternalPosts decide mostrá-lo
+  emptyPosts.classList.add('hidden');
+  emptyRespostas.classList.add('hidden');
+
+  if (!isPostagens) {
+    renderProfileRespostas();
+  }
+}
   // ── API pública ──────────────────────────────────────────────
  
   return {
-    renderFeed,
-    loadMoreFeed,
-    renderProfilePosts,
-    renderExternalPosts,
-    updateStats,
-    handlePublish,
-    openEditModal,
-    handleSaveEdit,
-    handleImageSelect,
-    clearPendingImage,
-    updateCharCounter,
-    handleOpenPostModal,
-    handleCreateComment,
-    handleLikeToggle,
-  };
- 
+  renderFeed,
+  loadMoreFeed,
+  renderProfilePosts,
+  renderProfileRespostas,  // ALTERAÇÃO H
+  activateProfileTab,      // ALTERAÇÃO H
+  renderExternalPosts,
+  updateStats,
+  handlePublish,
+  openEditModal,
+  handleSaveEdit,
+  handleImageSelect,
+  clearPendingImage,
+  updateCharCounter,
+  handleOpenPostModal,
+  handleCreateComment,
+  handleLikeToggle,
+};
 })();
