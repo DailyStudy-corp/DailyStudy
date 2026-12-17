@@ -14,7 +14,7 @@ const Profile = (() => {
   // ── Funções auxiliares ───────────────────────────────────────
 
   // Gera as iniciais do nome para usar como fallback do avatar.
-  // Ex: "João da Silva" → "JS" | "Ana" → "A"
+  // Ex: "User"  
   function getInitials(name) {
     const words = (name || 'U').trim().split(/\s+/).filter(Boolean);
 
@@ -30,14 +30,16 @@ const Profile = (() => {
   // Preenche um elemento de avatar com foto ou iniciais.
   // Se tiver foto, insere uma <img> dentro do elemento.
   // Se não tiver, coloca o texto com as iniciais.
-  function fillAvatar(element, name, imageUrl) {
+  function fillimg_perfil(element, name, imageUrl) {
     if (!element) return;
 
     element.innerHTML = '';  // limpa conteúdo anterior
 
-    if (imageUrl) {
+    const safe = Security.safeImage(imageUrl);
+
+    if (safe) {
       const img = document.createElement('img');
-      img.src = imageUrl;
+      img.src = safe;
       img.alt = `Foto de ${name}`;
       element.appendChild(img);
     } else {
@@ -45,67 +47,70 @@ const Profile = (() => {
     }
   }
 
-  // Lê um arquivo de imagem e retorna uma Promise com a Data URL (Base64).
-  // Necessário para salvar imagens no localStorage.
-  function readFileAsDataUrl(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload  = event => resolve(event.target.result);
-      reader.onerror = ()    => reject(new Error('Falha ao ler o arquivo.'));
-      reader.readAsDataURL(file);
-    });
-  }
 
 
   // ── Sincronização da UI ──────────────────────────────────────
 
   // Atualiza todos os elementos visuais com os dados atuais do perfil.
-  // Chamada sempre que o perfil muda (editar nome, trocar foto, etc.).
+  
   function syncUI() {
     const profile = Storage.getProfile();
+    if (!profile) return;
 
-    // Avatar no compose box
-    fillAvatar(
-      document.getElementById('composeAva'),
-      profile.name,
-      profile.avatarUrl
-    );
+    // Alt 1 Isola o elemento do composebox
+     const composeAva = document.getElementById('composeAva');
+     if (composeAva) {
+        fillimg_perfil(composeAva, profile.name || profile.username, profile.img_perfil);
+      }
 
     // Avatar grande na aba de perfil
-    fillAvatar(
-      document.getElementById('profileAvaBig'),
-      profile.name,
-      profile.avatarUrl
-    );
-
-    // Nome e bio
+    const profileAvaBig= document.getElementById('profileAvaBig');
+    if (profileAvaBig) {
+      fillimg_perfil(profileAvaBig, profile.name || profile.username, profile.img_perfil);
+    } 
+  
+    // Nome, cargo e bio
     const nameEl = document.getElementById('pName');
     const bioEl  = document.getElementById('pBio');
-    if (nameEl) nameEl.textContent = profile.name;
+
+   // Alt 2 - Carrega o profile.username como fallback na hora de editar o form
+
+    if (nameEl) nameEl.textContent = profile.name || profile.username || '';
     if (bioEl)  bioEl.textContent  = profile.bio || '';
-
-    // Banner: mostra a imagem se existir, esconde se não existir
-    const bannerImg = document.getElementById('bannerImg');
-    if (bannerImg) {
-      if (profile.bannerUrl) {
-        bannerImg.src = profile.bannerUrl;
-        bannerImg.classList.remove('hidden');
+    
+    // Sincroniza o cargo (p-role) na tela inicial puxando o objeto do perfil
+    const roleEl = document.getElementById('pRole');
+    if (roleEl) roleEl.textContent = profile.role || 'Estudante · Daily Study';
+  
+    // Alt 3 - Nova logica para renderizar o banner.
+    const bannerZone = document.getElementById('bannerZone');
+    if (bannerZone) {
+      const banner = Security.safeImage(profile.banner_perfil);
+      if (banner) {
+        // Aplica o Base64 direto como fundo do bannerZone
+        bannerZone.style.backgroundImage = `url('${banner}')`;
+        bannerZone.style.backgroundSize = 'cover';
+        bannerZone.style.backgroundPosition = 'center';
       } else {
-        bannerImg.src = '';
-        bannerImg.classList.add('hidden');
-      }
-    }
-  }
-
-
+        // Se não tiver imagem no perfil, remove o fundo para manter o padrão do CSS
+        bannerZone.style.backgroundImage = 'none';  
+     }
+   } 
+  }      
   // ── Formulário de edição ─────────────────────────────────────
 
   // Abre o formulário preenchido com os dados atuais.
   function openEditForm() {
     const profile = Storage.getProfile();
 
-    document.getElementById('eName').value = profile.name;
+    document.getElementById('eName').value = profile.name || profile.username || '';
     document.getElementById('eBio').value  = profile.bio || '';
+    
+    // Carrega o cargo atual ou o valor padrão no campo de edição
+    const eRoleInput = document.getElementById('eRole');
+    if (eRoleInput) {
+      eRoleInput.value = profile.role || 'Estudante · Daily Study';
+    }
 
     document.getElementById('editForm').classList.remove('hidden');
     document.getElementById('btnEditP').style.display = 'none';
@@ -119,26 +124,55 @@ const Profile = (() => {
     document.getElementById('btnEditP').style.display = '';
   }
 
-  // Valida e salva as alterações de nome e bio.
-  function saveEditForm() {
+  // Valida e salva as alterações de nome e bio. //ALTERACAO GUI 
+  async function saveEditForm() {
     const name = document.getElementById('eName').value.trim();
     const bio  = document.getElementById('eBio').value.trim();
+    const role = document.getElementById('eRole') ? document.getElementById('eRole').value.trim() : '';
 
     if (!name) {
       UI.showToast('O nome não pode estar vazio.', 'err');
       document.getElementById('eName').focus();
       return;
     }
+    
+    UI.showToast('Salvando alterações…');
+    
+    try {
+      const response = await fetch('/api/usuarios/me/perfil', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...Auth.headers()
+        },
+        body: JSON.stringify({ 
+          username: name,  
+          cargo: role, 
+          bio: bio
+        })
+      });
 
-    Storage.patchProfile({ name, bio });
-    syncUI();
-    closeEditForm();
+      if (!response.ok) {
+        const erroServidor = await response.json().catch(() => null);
+        throw new Error(erroServidor?.message || 'Falha ao atualizar o perfil no servidor.');
+      }
 
-    // Re-renderiza posts para atualizar o nome do autor nos cards
-    Posts.renderFeed();
-    Posts.renderProfilePosts();
+      // Passamos 'username' junto com 'name' para sincronizar com o storage.js
+      Storage.patchProfile({ username: name, name, role, bio });
+      
+      syncUI();
+      closeEditForm();
 
-    UI.showToast('Perfil atualizado!', 'ok');
+      // Recarrega os feeds com await para garantir que tudo renderize em ordem
+      await Posts.renderFeed();
+      await Posts.renderProfilePosts();
+
+      UI.showToast('Perfil atualizado!', 'ok');
+
+    } catch (err) {
+      console.error('Erro ao salvar o formulário:', err);
+      UI.showToast(err.message || 'Erro ao sincronizar com o servidor.', 'err');
+    }
   }
 
 
@@ -156,15 +190,37 @@ const Profile = (() => {
 
     UI.showToast('Carregando imagem…');
 
-    try {
-      const dataUrl = await readFileAsDataUrl(file);
 
-      if (type === 'avatar') {
-        Storage.patchProfile({ avatarUrl: dataUrl });
+    //ALTERACAO 6 - CAPTURA DE IMAGEM E  PAYLOAD UNIFICADO PARA AVATAR E BANNER
+    try {
+      const url = await ImageUpload.upload(file);
+      const currentProfile = Storage.getProfile();
+           
+      // alt 5 - Passou de ava e banner para - img perfil e banner_perfil
+      const payload = {
+        img_perfil: type === 'img_perfil' ? url : (currentProfile.img_perfil || null),
+        banner_perfil: type === 'banner_perfil' ? url : (currentProfile.banner_perfil || null)
+      };
+                                      //localhost:8080/api/usuarios/me - Caso nao seja o caminho abaixo da API, alterar para este
+      const response = await fetch('/api/usuarios/me/img_perfil', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...Auth.headers()
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error('Falha ao atualizar a imagem no servidor.');
+      }
+      //Alterado de avatar para img_perfil
+      if (type === 'img_perfil') {
+        Storage.patchProfile({ img_perfil: url });
         UI.showToast('Foto de perfil atualizada! 📸', 'ok');
-      } else {
-        Storage.patchProfile({ bannerUrl: dataUrl });
-        UI.showToast('Banner atualizado! 🖼️', 'ok');
+      } else if (type === 'banner_perfil') {
+        Storage.patchProfile({ banner_perfil: url });
+        UI.showToast('Banner updated! 🖼️', 'ok');
       }
 
       syncUI();
@@ -175,19 +231,89 @@ const Profile = (() => {
     }
   }
 
+  function setReadOnly(isReadOnly) {
+    const btnEditP = document.getElementById('btnEditP');
+    if(btnEditP) btnEditP.style.display = isReadOnly ? 'none' : '';
+
+    document.getElementById('profileAvaBig')?.classList.toggle('readOnly-ava', isReadOnly);
+    document.getElementById('bannerZone')?.classList.toggle('readOnly-banner', isReadOnly);
+  }
+
+  function openProfile(username) {
+    const myUsername = Storage.getProfile().username;
+  
+    UI.activateTab('profile');
+  
+    if (username === myUsername) {
+      syncUI();
+      setReadOnly(false);
+      Posts.renderProfilePosts();
+      return;
+    }
+  
+    loadProfileVisited(username);
+  }
+
+  async function loadProfileVisited(username) {
+    try {
+      const response = await fetch(
+        `/api/usuarios/perfil/${encodeURIComponent(username)}`,
+        {
+          headers: { ...Auth.headers() }
+        }
+      );
+  
+      if (!response.ok) {
+        throw new Error('Falha ao carregar o perfil do usuário.');
+      }
+  
+      const perfil = await response.json();
+      renderProfileVisited(perfil);
+  
+    } catch (err) {
+      console.error('Erro ao carregar perfil visitado:', err);
+      UI.showToast('Não foi possível carregar este perfil.', 'err');
+    }
+  }
+
+  function renderProfileVisited(perfil){
+    document.getElementById('pName').textContent = perfil.username;
+    document.getElementById('pRole').textContent = perfil.cargo || 'Estudante';
+    document.getElementById('pBio').textContent = perfil.bio || '';
+
+    fillimg_perfil(document.getElementById('profileAvaBig'), perfil.username, perfil.img_perfil);
+
+    const bannerZone = document.getElementById('bannerZone');
+    const banner = Security.safeImage(perfil.banner_perfil);
+    if (banner) {
+      bannerZone.style.backgroundImage = `url('${banner}')`;
+    bannerZone.style.backgroundSize = 'cover';
+    bannerZone.style.backgroundPosition = 'center';
+  } else {
+    bannerZone.style.backgroundImage = 'none';
+  }
+    const posts = perfil.posts || [];
+    Posts.renderExternalPosts(posts, 'profileFeed', 'profileEmpty');
+    Posts.updateStats(posts);
+    
+    setReadOnly(true);
+  }
+
+
+
 
   // ── API pública ──────────────────────────────────────────────
 
   return {
     get:               Storage.getProfile,
     getInitials,
-    readFileAsDataUrl,
-    fillAvatar,
+    fillimg_perfil,
     syncUI,
     openEditForm,
     closeEditForm,
     saveEditForm,
     handleImageUpload,
+    openProfile,
   };
 
 })();

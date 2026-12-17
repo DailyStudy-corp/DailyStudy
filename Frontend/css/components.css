@@ -156,11 +156,15 @@
   background: rgba(28, 26, 23, 0.55);
   backdrop-filter: blur(6px);
   z-index: 500;
-  display: flex;
+  display: none;           /* oculto por padrão */
   align-items: center;
   justify-content: center;
   padding: 16px;
   animation: fadeIn 0.15s ease;
+}
+
+.modal-backdrop:not(.hidden) {
+  display: flex;
 }
 
 /* Card do modal */
@@ -386,3 +390,545 @@
   gap: var(--sp-sm);
   margin-top: 8px;
 }
+/* ── Modal de Comentários / Respostas*/
+
+.modal.modal-comments {
+  max-width: 560px;
+  width: 95%;
+  display: flex;
+  flex-direction: column;
+  height: 85vh;
+  max-height: 85vh;
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: var(--r-xl)
+}
+
+/* Cabeçalho fixo — não entra no scroll */
+.modal-comments .modal-head {
+  flex-shrink: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+}
+
+.modal-comments .modal-head h3 {
+  font-family: var(--font-ui, inherit);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Área central — cresce para ocupar o espaço disponível e rola */
+.modal-comments-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Post original dentro da área rolável */
+.comment-modal-original-post {
+  padding: 16px 20px 0;
+  flex-shrink: 0;
+}
+
+/* Imagem dentro do post original não estoura o modal */
+.comment-modal-original-post .post-image img {
+  max-height: 280px;
+}
+
+/* Divisor entre post original e respostas */
+/* ALT 7 CLAUDE - Separador refinado com label "RESPOSTAS" centralizada
+   e linhas simétricas em ambos os lados */
+.comment-modal-divider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px;
+  margin: 4px 0 0;
+}
+
+.comment-modal-divider::before,
+.comment-modal-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.comment-modal-divider-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+  white-space: nowrap;
+  flex-shrink: 0;
+
+}
+
+.comments-empty {
+  text-align: center;
+  padding: 28px 12px;
+  color: var(--ink-3);
+  font-size: 0.88rem;
+}
+
+.comment-item {
+  display: flex;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.comment-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.comment-ava {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--bg-2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  flex-shrink: 0;
+}
+
+.comment-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.comment-author {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+.comment-text {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.comment-time {
+  font-size: 0.72rem;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+
+/* Formulário fixo na base — não entra no scroll */
+.comment-form {
+  flex-shrink: 0;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 0 0 var(--r-xl) var(--r-xl);
+}
+
+.comment-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-2);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-pill);
+  padding: 4px 6px 4px 16px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.comment-input-wrap:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px rgba(37, 80, 232, 0.1);
+}
+
+.comment-input-wrap .comment-input {
+  flex: 1;
+  border: none !important;
+  background: transparent !important;
+  padding: 8px 0 !important;
+  font-family: var(--font-body, inherit);
+  font-size: 0.9rem;
+  color: var(--ink);
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.comment-input-wrap .comment-input::placeholder {
+  color: var(--ink-3);
+}
+
+.comment-form .btn-primary {
+  padding: 8px 18px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+/* ── Estilo novo no modal de comentários */
+
+/* ALT 1  - Limita altura da imagem do post original para evitar
+   scroll duplo quando o post tem imagem grande */
+#commentModalOriginalPost .post-image img {
+  max-height: 300px;
+}
+
+/* ALT 1 - Post original sem borda/sombra, com destaque visual
+   via fonte maior e fundo levemente diferenciado */
+#commentModalOriginalPost .post-card {
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 16px 20px 12px;
+  background: transparent;
+}
+
+#commentModalOriginalPost .post-card:hover {
+  border-color: transparent;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* ALT 1  - Texto do post original maior para dar destaque */
+#commentModalOriginalPost .post-text {
+  font-size: 1.05rem;
+  line-height: 1.75;
+  color: var(--ink);
+  font-weight: 400;
+}
+
+/* ALT 1  - Nome do autor maior no post original */
+#commentModalOriginalPost .post-author {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* ALT 2  - Esconde botões de editar/excluir e footer no post original */
+#commentModalOriginalPost .post-actions {
+  display: none;
+}
+
+#commentModalOriginalPost .post-footer {
+  display: none;
+}
+
+#commentModalRepliesList .post-footer {
+  display: flex;
+  padding-top: 8px;
+  margin-top: 8px;
+  border-top: none;
+}
+
+#commentModalRepliesList .post-ts {
+  display: none;
+}
+
+/* ALT 9 CLAUDE - Botões de like e comentário nas respostas mais compactos */
+#commentModalRepliesList .post-interactions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+#commentModalRepliesList .action-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-3);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: var(--r-sm);
+  transition: color var(--transition), background var(--transition);
+}
+
+#commentModalRepliesList .action-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+#commentModalRepliesList .action-btn:hover {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+#commentModalRepliesList .like-btn.active {
+  color: var(--danger);
+}
+
+#commentModalRepliesList .like-btn.active svg {
+  fill: var(--danger);
+  stroke: var(--danger);
+}
+
+#commentModalRepliesList .int-count {
+  font-size: 0.75rem;
+}
+
+/* ALT 2  - Respostas: sem borda de card, apenas linha separadora
+   clara entre cada resposta */
+#commentModalRepliesList .post-card {
+  border: none;
+  border-top: 1px solid var(--border);
+  box-shadow: none;
+  border-radius: 0;
+  padding: 14px 20px;
+  background: transparent;
+}
+
+#commentModalRepliesList .post-card:hover {
+  border-color: transparent;
+  border-top-color: var(--border);
+  box-shadow: none;
+  background: var(--bg);
+}
+
+#commentModalRepliesList .post-card:first-child {
+  border-top: none;
+}
+
+#commentModalRepliesList .post-footer {
+  display: none;
+}
+
+/* ALT 2 - Texto das respostas menor que o post original */
+#commentModalRepliesList .post-text {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+/* ALT 2  - Avatar menor nas respostas */
+#commentModalRepliesList .post-ava {
+  width: 34px;
+  height: 34px;
+  font-size: 0.68rem;
+}
+
+/* ── Campo de resposta com avatar ── */
+.comment-form-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.comment-form-ava {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.72rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 2px solid var(--border);
+}
+
+.comment-form-ava img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.comment-form-row .comment-input-wrap {
+  flex: 1;
+}
+
+/* ── Estilo Twitter no modal de comentários ── */
+
+/* ALT 1 CLAUDE - Limita altura da imagem do post original */
+#commentModalOriginalPost .post-image img {
+  max-height: 300px;
+}
+
+/* ALT 7 CLAUDE - Post original: fundo branco, padding generoso, sem borda */
+#commentModalOriginalPost {
+  background: var(--surface);
+  border-radius: 0;
+  padding-bottom: 0;
+}
+
+#commentModalOriginalPost .post-card {
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 20px 24px 16px;
+  background: transparent;
+}
+
+#commentModalOriginalPost .post-card:hover {
+  border-color: transparent;
+  box-shadow: none;
+  background: transparent;
+}
+
+#commentModalOriginalPost .post-text {
+  font-size: 1.08rem;
+  line-height: 1.78;
+  color: var(--ink);
+  font-weight: 400;
+}
+
+#commentModalOriginalPost .post-author {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+#commentModalOriginalPost .post-actions {
+  display: none;
+}
+
+#commentModalOriginalPost .post-footer {
+  display: none;
+}
+
+/* ALT 7 CLAUDE - Separador refinado com label "RESPOSTAS" centralizada
+   e linhas simétricas em ambos os lados via flex */
+.comment-modal-divider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px;
+  margin: 4px 0 0;
+}
+
+.comment-modal-divider::before,
+.comment-modal-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.comment-modal-divider-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ALT 7 CLAUDE - Respostas com separador sutil e hierarquia visual secundária */
+#commentModalRepliesList .post-card {
+  border: none;
+  border-top: 1px solid rgba(227, 224, 216, 0.7);
+  box-shadow: none;
+  border-radius: 0;
+  padding: 16px 24px;
+  background: transparent;
+  transition: background var(--transition);
+}
+
+#commentModalRepliesList .post-card:hover {
+  border-color: transparent;
+  border-top-color: rgba(227, 224, 216, 0.7);
+  box-shadow: none;
+  background: var(--bg);
+}
+
+#commentModalRepliesList .post-card:first-child {
+  border-top: none;
+}
+
+#commentModalRepliesList .post-footer {
+  display: none;
+}
+
+#commentModalRepliesList .post-text {
+  font-size: 0.92rem;
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+
+#commentModalRepliesList .post-ava {
+  width: 34px;
+  height: 34px;
+  font-size: 0.68rem;
+}
+
+#commentModalRepliesList .post-author {
+  font-size: 0.88rem;
+}
+
+/* ALT 5 CLAUDE - Remove overflow do #commentModalRepliesList para eliminar
+   o scroll duplo. O scroll fica apenas no .modal-comments-body pai. */
+#commentModalRepliesList.comments-list {
+  overflow: visible;
+  max-height: none;
+  height: auto;
+  flex: none;
+  padding-top: 8px;
+}
+
+/* ALT 1 CLAUDE - Avatar do usuário logado no campo de resposta */
+.comment-form-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.comment-form-ava {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.72rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 2px solid var(--border);
+}
+
+.comment-form-ava img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.comment-form-row .comment-input-wrap {
+  flex: 1;
+}
+#commentModalOriginalPost .post-footer,
+#commentModalRepliesList .post-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#modalBackdrop,
+#deleteModalBackdrop {
+  z-index: 600;
+}
+

@@ -11,14 +11,47 @@
     storage.js → profile.js → posts.js → ui.js → search.js → app.js
 */
 
-document.addEventListener('DOMContentLoaded', () => {
+// Adicionado 'async' para permitir o uso de 'await' na verificação de identidade antes da renderização.
+document.addEventListener('DOMContentLoaded', async () => {
 
+  //Autenticacao validada no backend.
+    try {
+       const response = await fetch('/api/usuarios/me', {
+        method: 'GET',
+        headers: {...Auth.headers()}
+      });
+      if (response.ok) {
+        const userData = await response.json();
+        // Atualiza o perfil no armazenamento local com o nome vindo do banco.   --NOVA  ALTERACAO FT IMAGEM PERFIL E BANNER
+        Storage.saveProfile({
+          username: userData.username,
+          name: userData.nome || userData.name || userData.username,
+          role: userData.cargo || 'Estudante · Daily Study',
+          bio: userData.bio || '',
+          img_perfil: userData.img_perfil,   // Traduz snake_case para camelCase 
+          banner_perfil: userData.banner_perfil // Traduz snake_case para camelCase
+        });
+
+      } else {
+       //  Se o servidor recusar a requisição (ex: 401 Unauthorized por falta de cookies), limpamos o  rastro do token orfao  e redirecionamos pro login.
+       console.warn("Sessão recusada pela Daily Study. Redirecionando...");
+        
+        window.location.href = 'login.html'
+        return;
+      } 
+    } catch (error) {
+      console.error('Erro ao verificar autenticação:', error);
+
+      window.location.href = 'login.html'
+      return;
+    }
+  
   // ── Inicialização ────────────────────────────────────────────
   // Carrega os dados salvos e renderiza o estado inicial da página.
 
   Profile.syncUI();      // exibe nome, avatar e banner do perfil
-  Posts.renderFeed();    // exibe os posts salvos no feed
-  Posts.updateStats();   // exibe o total de posts e dias ativos
+  await Posts.renderFeed();    // exibe os posts salvos no feed
+  await Posts.renderProfilePosts();   // exibe o total de posts
 
 
   // ── Navegação entre abas ─────────────────────────────────────
@@ -26,12 +59,18 @@ document.addEventListener('DOMContentLoaded', () => {
   // Cobre: .rail-btn (desktop) e .bottom-btn (mobile).
 
   document.querySelectorAll('[data-tab]').forEach(btn => {
-    btn.addEventListener('click', () => UI.activateTab(btn.dataset.tab));
+    btn.addEventListener('click', () => {
+      if (btn.dataset.tab === 'profile') {
+        Profile.openProfile(Storage.getProfile().username);
+      } else {
+        UI.activateTab(btn.dataset.tab);
+      }
+    });
   });
-
+  
   // O avatar do compose também navega para o perfil ao ser clicado
   document.getElementById('composeAva').addEventListener('click', () => {
-    UI.activateTab('profile');
+    Profile.openProfile(Storage.getProfile().username);
   });
 
 
@@ -104,9 +143,62 @@ document.addEventListener('DOMContentLoaded', () => {
     if (event.key === 'Escape') {
       UI.closeModal();
       UI.closeLightbox();
+  
+  // MODIFICAÇÃO/ADIÇÃO: ESC também fecha o modal de comentários, se estiver aberto
+      const commentModal = document.getElementById('commentModal');
+      if (commentModal) commentModal.classList.add('hidden');
     }
   });
 
+   //  Modal de Comentários 
+   
+   // Envio de comentários via formulário
+  const commentForm = document.getElementById('commentForm');
+  if (commentForm) {
+    commentForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const input = document.getElementById('commentInput');
+      const conteudo = input ? input.value.trim() : '';
+
+      if (conteudo) {
+        Posts.handleCreateComment(conteudo);
+      }
+    });
+  }
+
+  //Adicionar imagem no comentario
+  const commentImgInput = document.getElementById('commentImgInput');
+  if (commentImgInput) {
+    commentImgInput.addEventListener('change', event => {
+      const file = event.target.files[0];
+      if (file) Posts.handleCommentImageSelect(file);
+    });
+  }
+
+  //Remover a imagem do comentario
+  const removeCommentImgBtn = document.getElementById('removeCommentImgBtn');
+    if (removeCommentImgBtn) {
+    removeCommentImgBtn.addEventListener('click', () => Posts.clearPendingCommentImage());
+  }
+
+  // Fechar modal de comentários pelo botão de fechar (X) ou botão Cancelar
+  const closeCommentModalBtn = document.getElementById('closeCommentModalBtn');
+  if (closeCommentModalBtn) {
+    closeCommentModalBtn.addEventListener('click', () => {
+      const modal = document.getElementById('commentModal');
+      if (modal) modal.classList.add('hidden');
+    });
+  }
+
+  // Fechar ao clicar no fundo escuro (backdrop) do modal de comentários
+   const commentModal = document.getElementById('commentModal');
+   if (commentModal) {
+   commentModal.addEventListener('click', event => {
+    if (event.target === commentModal) {
+      UI.closeCommentModal();
+    }
+  });
+}
 
   // ── Lightbox ─────────────────────────────────────────────────
 
@@ -133,17 +225,42 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // --Logout
+   async function handleLogout() {
+    try {
+      await fetch('/api/usuarios/logout', {
+        method: 'POST',
+        headers: { ...Auth.headers() }
+      });
+    } catch (err) {
+      // Mesmo se a chamada falhar (ex: backend offline), seguimos
+      // limpando o estado local e redirecionando — não faz sentido
+      // prender o usuário na página por causa disso.
+      console.error('Erro ao efetuar logout no servidor:', err);
+    }
+
+    // Limpa qualquer dado de perfil salvo localmente
+    localStorage.removeItem('ds_profile');
+    localStorage.removeItem('ds_posts');
+
+    window.location.href = 'login.html';
+  }
+
+  document.getElementById('btnLogout')?.addEventListener('click', handleLogout);
+  document.getElementById('btnLogoutMobile')?.addEventListener('click', handleLogout);
+
 
   // ── Upload de avatar ─────────────────────────────────────────
 
   // Clique no avatar grande abre o seletor de arquivo
   document.getElementById('profileAvaBig').addEventListener('click', () => {
+    if (document.getElementById('profileAvaBig').classList.contains('readOnly-ava')) return;
     document.getElementById('avatarInput').click();
   });
 
   document.getElementById('avatarInput').addEventListener('change', event => {
     const file = event.target.files[0];
-    if (file) Profile.handleImageUpload(file, 'avatar');
+    if (file) Profile.handleImageUpload(file, 'img_perfil');
     event.target.value = '';  // permite selecionar o mesmo arquivo novamente
   });
 
@@ -151,8 +268,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Upload de banner ─────────────────────────────────────────
 
   // Clique na zona do banner abre o seletor de arquivo
-  document.getElementById('bannerZone').addEventListener('click', event => {
-    // Evita abrir o seletor se o clique foi direto no input (não deve acontecer, mas por segurança)
+   document.getElementById('bannerZone').addEventListener('click', event => {
+    if (document.getElementById('bannerZone').classList.contains('readOnly-banner')) return;
     if (event.target.tagName !== 'INPUT') {
       document.getElementById('bannerInput').click();
     }
@@ -160,7 +277,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('bannerInput').addEventListener('change', event => {
     const file = event.target.files[0];
-    if (file) Profile.handleImageUpload(file, 'banner');
+    if (file) Profile.handleImageUpload(file, 'banner_perfil');
     event.target.value = '';
   });
 
@@ -182,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const file = event.dataTransfer.files[0];
     if (file && file.type.startsWith('image/')) {
-      Profile.handleImageUpload(file, 'banner');
+      Profile.handleImageUpload(file, 'banner_perfil');
     } else if (file) {
       UI.showToast('Por favor, solte apenas imagens.', 'err');
     }
@@ -225,11 +342,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Filtra os posts do feed com base na query e atualiza o contador.
   // Estratégia: renderiza todos os posts e remove os que não batem.
-  function filterFeedPosts(query) {
+    async function filterFeedPosts(query) {
     // Aguarda 320ms (ligeiramente acima do debounce de 300ms do Search)
     // para garantir que a busca já terminou antes de renderizar
-    setTimeout(() => {
-      const results   = Search.searchPosts(query);
+    setTimeout(async () => {
+      let results;
+      try {
+        results = await Search.buscarPosts(query);
+      } catch (err) {
+        console.error('Erro ao filtrar o feed:', err);
+        return;
+      }
+
       const feedEl    = document.getElementById('feedList');
       const emptyEl   = document.getElementById('feedEmpty');
       const countEl   = document.getElementById('feedSearchCount');
@@ -261,6 +385,26 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
     }, 320);
+  }
+
+  const feedSentinel = document.getElementById('feedSentinel');
+
+  if (feedSentinel) {
+    const feedObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+        const buscaAtiva = document.getElementById('feedSearchInput').value.trim().length > 0;
+        if (!buscaAtiva) Posts.loadMoreFeed();
+        
+        }
+      });
+    }, {
+      root: null,         // viewport como referencia para carregar o feed
+      rootMargin: '200px',// dispara um pouco antes do fim para ter a sensacao de scroll
+      threshold: 0
+    });
+
+    feedObserver.observe(feedSentinel);
   }
 
 
