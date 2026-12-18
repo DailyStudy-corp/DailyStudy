@@ -926,9 +926,3 @@
   justify-content: space-between;
   gap: 12px;
 }
-
-#modalBackdrop,
-#deleteModalBackdrop {
-  z-index: 600;
-}
-

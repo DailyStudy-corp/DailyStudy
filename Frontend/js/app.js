@@ -72,7 +72,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('composeAva').addEventListener('click', () => {
     Profile.openProfile(Storage.getProfile().username);
   });
-
+   //alt abas internas
+  document.querySelectorAll('[data-profile-tab]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    Posts.activateProfileTab(btn.dataset.profileTab);
+  });
+ });
 
   // ── Criar post ───────────────────────────────────────────────
 
@@ -143,6 +148,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (event.key === 'Escape') {
       UI.closeModal();
       UI.closeLightbox();
+      Ui.closeComentModal();
   
   // MODIFICAÇÃO/ADIÇÃO: ESC também fecha o modal de comentários, se estiver aberto
       const commentModal = document.getElementById('commentModal');
@@ -153,19 +159,19 @@ document.addEventListener('DOMContentLoaded', async () => {
    //  Modal de Comentários 
    
    // Envio de comentários via formulário
+// ALTERAÇÃO 1: envolvido em função própria, para que um erro antes não impeça o registro
+function ligarModalComentarios() {
   const commentForm = document.getElementById('commentForm');
   if (commentForm) {
     commentForm.addEventListener('submit', event => {
       event.preventDefault();
       const input = document.getElementById('commentInput');
       const conteudo = input ? input.value.trim() : '';
-
-      if (conteudo) {
-        Posts.handleCreateComment(conteudo);
-      }
+      if (conteudo) Posts.handleCreateComment(conteudo);
     });
   }
 
+<<<<<<< HEAD
   //Adicionar imagem no comentario
   const commentImgInput = document.getElementById('commentImgInput');
   if (commentImgInput) {
@@ -187,18 +193,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     closeCommentModalBtn.addEventListener('click', () => {
       const modal = document.getElementById('commentModal');
       if (modal) modal.classList.add('hidden');
+=======
+  const commentModal = document.getElementById('commentModal');
+  if (commentModal) {
+    // ALTERAÇÃO 2: clique no fundo fecha via UI, que já sabe limpar o estado
+    commentModal.addEventListener('click', event => {
+      if (event.target === commentModal) UI.closeCommentModal();
+>>>>>>> branch-teste
     });
   }
-
-  // Fechar ao clicar no fundo escuro (backdrop) do modal de comentários
-   const commentModal = document.getElementById('commentModal');
-   if (commentModal) {
-   commentModal.addEventListener('click', event => {
-    if (event.target === commentModal) {
-      UI.closeCommentModal();
-    }
-  });
 }
+
+ ligarModalComentarios();
 
   // ── Lightbox ─────────────────────────────────────────────────
 

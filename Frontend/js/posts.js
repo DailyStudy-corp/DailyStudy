@@ -124,7 +124,7 @@ const Posts = (() => {
 <div class="post-footer">
   <time class="post-ts">${fullDate}</time>
   <div class="post-interactions">
-    <button class="action-btn like-btn ${post.curtido ? 'active' : ''}" data-action="like">
+    <button class="action-btn like-btn ${post.curtidoPeloUsuario ? 'active' : ''}" data-action="like">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
       </svg>
@@ -141,29 +141,30 @@ const Posts = (() => {
      `;
 
     card.addEventListener('click', event => {
-      const button = event.target.closest('[data-action]');
-      // ALTERAÇÃO 2 - Se clicar fora de qualquer botão de ação,
-      // abre o modal do post. Exceto editar, excluir e like — tratados abaixo.
-      if (!button) {
+    const button = event.target.closest('[data-action]');
+
+    // ALTERAÇÃO 2: clique no corpo do card (fora de botões) abre o modal
+    if (!button) {
+        if (card.closest("#commentModal")) return;
         handleOpenPostModal(post.id);
         return;
-      }
+    }
 
-      const action = button.dataset.action;
+    const action = button.dataset.action;
 
-      if (action === 'edit') openEditModal(post.id, post.content);
-      if (action === 'delete') openDeleteModal(post.id);
-      if (action === 'lightbox') UI.openLightbox(post.mediaUrl);
-      if (action === 'profile') Profile.openProfile(post.autorUsername);
-      if (action === 'like') {
+    if (action === 'edit')     openEditModal(post.id, post.content);
+    if (action === 'delete')   openDeleteModal(post.id);
+    if (action === 'lightbox') UI.openLightbox(post.mediaUrl);
+    if (action === 'profile')  Profile.openProfile(post.autorUsername);
+    if (action === 'like') {
         event.stopPropagation();
         handleLikeToggle(post.id, button);
-      }
-      if (action === 'comment') {
+    }
+    if (action === 'comment') {
         event.stopPropagation();
         handleOpenPostModal(post.id);
-      }
-    });
+    }
+});
 
     return card;
   }
@@ -240,40 +241,42 @@ const Posts = (() => {
   }
 
   // Renderiza os posts na aba de perfil.
-  // Funciona da mesma forma que renderFeed, mas em outro container.
+  
+   // ALTERAÇÃO D: helper compartilhado pelas duas abas do perfil
+async function fetchListaPerfil(url) {
+  const response = await fetch(url, { headers: { ...Auth.headers() } });
+  if (!response.ok) throw new Error(`Status ${response.status}`);
 
-  //curica: Aqui a mesma coisa que o de cima, porem nao esta funcionando corretamente, tem que revisar
-  //curica: Atualizacao: Agora tem um endpoint especifico, e a logica nao fica no front
-  async function renderProfilePosts() {
-    const container = document.getElementById('profileFeed');
-    const emptyEl = document.getElementById('profileEmpty');
+  const lista = await response.json();
+  if (!Array.isArray(lista)) throw new Error('Resposta do servidor não é uma lista');
 
-    try {
-      const response = await fetch('/api/posts/mine', {
-        headers: { ...Auth.headers() }
-      });
+  return lista;
+}
 
-      if (!response.ok) throw new Error();
+// ALTERAÇÃO C: usa o helper e o renderExternalPosts já existente
+async function renderProfilePosts() {
+  try {
+    const meusPosts = await fetchListaPerfil('/api/posts/mine/postagens');
 
-      const meusPosts = await response.json();
-
-      window.meusPosts = meusPosts; //guarda na memoria os nossos posts
-
-      container.innerHTML = '';
-
-      if (meusPosts.length === 0) {
-        emptyEl.classList.remove('hidden');
-      } else {
-        emptyEl.classList.add('hidden');
-        meusPosts.forEach(post => container.appendChild(createPostCard(post)));
-      }
-
-      updateStats(meusPosts);
-
-    } catch {
-      UI.showToast('Erro ao carregar seus posts', 'err');
-    }
+    window.meusPosts = meusPosts;
+    renderExternalPosts(meusPosts, 'profileFeed', 'profileEmpty');
+    updateStats(meusPosts);
+  } catch (err) {
+    console.error('Erro ao carregar postagens do perfil:', err);
+    UI.showToast('Erro ao carregar seus posts', 'err');
   }
+}
+   // ALTERAÇÃO E: aba Respostas, mesmo padrão da aba Postagens
+  async function renderProfileRespostas() {
+  try {
+    const respostas = await fetchListaPerfil('/api/posts/mine/respostas');
+    renderExternalPosts(respostas, 'profileRespostas', 'profileRespostasEmpty');
+  } catch (err) {
+    console.error('Erro ao carregar respostas do perfil:', err);
+    UI.showToast('Erro ao carregar suas respostas', 'err');
+  }
+}
+
 
   // Atualiza os números nos cards de estatísticas do perfil.
   function updateStats(posts) {
@@ -747,27 +750,54 @@ const Posts = (() => {
       console.error('Erro ao curtir post:', err);
     }
   }
+ 
+   // - Abas do filtro entre posts e respostas 
 
+     // ALTERAÇÃO F: troca de aba Postagens | Respostas
+function activateProfileTab(tabName) {
+  const btnPostagens   = document.querySelector('[data-profile-tab="postagens"]');
+  const btnRespostas   = document.querySelector('[data-profile-tab="respostas"]');
+  const feedPosts      = document.getElementById('profileFeed');
+  const feedRespostas  = document.getElementById('profileRespostas');
+  const emptyPosts     = document.getElementById('profileEmpty');
+  const emptyRespostas = document.getElementById('profileRespostasEmpty');
 
+  const isPostagens = tabName === 'postagens';
+
+  btnPostagens.classList.toggle('active', isPostagens);
+  btnRespostas.classList.toggle('active', !isPostagens);
+  btnPostagens.setAttribute('aria-selected', String(isPostagens));
+  btnRespostas.setAttribute('aria-selected', String(!isPostagens));
+
+  feedPosts.classList.toggle('hidden', !isPostagens);
+  feedRespostas.classList.toggle('hidden', isPostagens);
+
+  // O estado vazio só aparece quando renderExternalPosts decide mostrá-lo
+  emptyPosts.classList.add('hidden');
+  emptyRespostas.classList.add('hidden');
+
+  if (!isPostagens) {
+    renderProfileRespostas();
+  }
+}
   // ── API pública ──────────────────────────────────────────────
 
   return {
-    renderFeed,
-    loadMoreFeed,
-    renderProfilePosts,
-    renderExternalPosts,
-    updateStats,
-    handlePublish,
-    openEditModal,
-    handleSaveEdit,
-    handleImageSelect,
-    clearPendingImage,
-    updateCharCounter,
-    handleOpenPostModal,
-    handleCreateComment,
-    handleCommentImageSelect,
-    clearPendingCommentImage,
-    handleLikeToggle,
-  };
-
+  renderFeed,
+  loadMoreFeed,
+  renderProfilePosts,
+  renderProfileRespostas,  
+  activateProfileTab,      
+  renderExternalPosts,
+  updateStats,
+  handlePublish,
+  openEditModal,
+  handleSaveEdit,
+  handleImageSelect,
+  clearPendingImage,
+  updateCharCounter,
+  handleOpenPostModal,
+  handleCreateComment,
+  handleLikeToggle,
+};
 })();
