@@ -440,8 +440,6 @@
 /* Imagem dentro do post original não estoura o modal */
 .comment-modal-original-post .post-image img {
   max-height: 280px;
-  object-fit: cover;
-  width: 100%;
 }
 
 /* Divisor entre post original e respostas */
@@ -589,8 +587,6 @@
    scroll duplo quando o post tem imagem grande */
 #commentModalOriginalPost .post-image img {
   max-height: 300px;
-  object-fit: cover;
-  width: 100%;
 }
 
 /* ALT 1 - Post original sem borda/sombra, com destaque visual
@@ -712,11 +708,6 @@
   border-top: none;
 }
 
-/* ALT 2  - Esconde botões de editar/excluir e footer nas respostas */
-#commentModalRepliesList .post-actions {
-  display: none;
-}
-
 #commentModalRepliesList .post-footer {
   display: none;
 }
@@ -772,8 +763,6 @@
 /* ALT 1 CLAUDE - Limita altura da imagem do post original */
 #commentModalOriginalPost .post-image img {
   max-height: 300px;
-  object-fit: cover;
-  width: 100%;
 }
 
 /* ALT 7 CLAUDE - Post original: fundo branco, padding generoso, sem borda */
@@ -866,10 +855,6 @@
 
 #commentModalRepliesList .post-card:first-child {
   border-top: none;
-}
-
-#commentModalRepliesList .post-actions {
-  display: none;
 }
 
 #commentModalRepliesList .post-footer {

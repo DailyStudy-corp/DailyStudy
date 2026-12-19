@@ -1,14 +1,12 @@
 const Security = (() => {
 
-function safeImage(url) {
+  const BUCKET_URL = /^https:\/\/objectstorage\.sa-saopaulo-1\.oraclecloud\.com\/n\/grnkbnebxpin\/b\/dailystudy-media(-dev)?\/o\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+  function safeImage(url) {
     if (!url) return null;
-    const dataImage = /^data:image\/(png|jpe?g|webp);base64,/.test(url)
-    const httpUrl = /^https:\/\/[^"'<>\s]+$/.test(url);
-    return (dataImage || httpUrl) ? url : null;
+    return (BUCKET_URL.test(url)) ? url : null;
   }
 
-  return {
-    safeImage,
-  };
+  return { safeImage };
 
-})();  
+})();

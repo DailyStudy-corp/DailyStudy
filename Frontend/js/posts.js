@@ -17,16 +17,17 @@ const Posts = (() => {
   // ── Variáveis globais ───────────────────────────────────────
   let editingPostId = null;
   let pendingImageUrl = null;
+  let pendingCommentImageUrl = null;
   let activeCommentPostId = null;
   let commentModalHistory = []; // Histórico de posts abertos no modal de comentários 
- 
+
   // ── Helpers ──────────────────────────────────────────────────
 
   // Formata uma data ISO para texto amigável em português.
   // "Hoje às 14:32" | "Ontem às 09:00" | "15 de jan. às 09:00"
   function formatDate(isoString) {
-    const date      = new Date(isoString);
-    const today     = new Date();
+    const date = new Date(isoString);
+    const today = new Date();
     const yesterday = new Date(today);
     yesterday.setDate(today.getDate() - 1);
 
@@ -59,15 +60,15 @@ const Posts = (() => {
 
   //curica: Alterei as variaveis para ficar igual do backend, e fui renomeando onde estavam inseridas
   function createPostCard(post) {
-    const autorNome  = post.autorUsername; 
+    const autorNome = post.autorUsername;
     const autorFoto = Security.safeImage(post.autorImg);
     const initials = Profile.getInitials(autorNome);
 
-     const meuUsername = Storage.getProfile()?.username;
+    const meuUsername = Storage.getProfile()?.username;
     const isOwner = post.autorUsername === meuUsername;
 
     const card = document.createElement('article');
-    card.className  = 'post-card';
+    card.className = 'post-card';
     card.dataset.id = post.id;  // usado para encontrar o card no DOM depois
 
     // Monta o HTML do avatar (foto ou iniciais)
@@ -123,7 +124,7 @@ const Posts = (() => {
 <div class="post-footer">
   <time class="post-ts">${fullDate}</time>
   <div class="post-interactions">
-    <button class="action-btn like-btn ${post.curtidoPorUsuario ? 'active' : ''}" data-action="like">
+    <button class="action-btn like-btn ${post.curtidoPeloUsuario ? 'active' : ''}" data-action="like">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
       </svg>
@@ -140,32 +141,33 @@ const Posts = (() => {
      `;
 
     card.addEventListener('click', event => {
-        const button = event.target.closest('[data-action]');
-  // ALTERAÇÃO 2 - Se clicar fora de qualquer botão de ação,
-  // abre o modal do post. Exceto editar, excluir e like — tratados abaixo.
-  if (!button) {
-            handleOpenPostModal(post.id);
-            return;
-        }
+    const button = event.target.closest('[data-action]');
 
-   const action = button.dataset.action;
+    // ALTERAÇÃO 2: clique no corpo do card (fora de botões) abre o modal
+    if (!button) {
+        if (card.closest("#commentModal")) return;
+        handleOpenPostModal(post.id);
+        return;
+    }
 
-        if (action === 'edit')     openEditModal(post.id, post.content);
-        if (action === 'delete')   openDeleteModal(post.id);
-        if (action === 'lightbox') UI.openLightbox(post.mediaUrl);
-        if (action === 'profile')  Profile.openProfile(post.autorUsername);
-        if (action === 'like') {
-            event.stopPropagation();
-            handleLikeToggle(post.id, button);
-        }
-        if (action === 'comment') {
-            event.stopPropagation();
-            handleOpenPostModal(post.id);
-        }
-    });
+    const action = button.dataset.action;
 
-    return card; 
-}  
+    if (action === 'edit')     openEditModal(post.id, post.content);
+    if (action === 'delete')   openDeleteModal(post.id);
+    if (action === 'lightbox') UI.openLightbox(post.mediaUrl);
+    if (action === 'profile')  Profile.openProfile(post.autorUsername);
+    if (action === 'like') {
+        event.stopPropagation();
+        handleLikeToggle(post.id, button);
+    }
+    if (action === 'comment') {
+        event.stopPropagation();
+        handleOpenPostModal(post.id);
+    }
+});
+
+    return card;
+  }
   // ── Renderização ─────────────────────────────────────────────
 
   // Renderiza todos os posts no feed principal.
@@ -195,7 +197,7 @@ const Posts = (() => {
     if (feedLoading || !feedHasMore) return;
     feedLoading = true;
 
-    const feedEl  = document.getElementById('feedList');
+    const feedEl = document.getElementById('feedList');
     const emptyEl = document.getElementById('feedEmpty');
     const badgeEl = document.getElementById('postBadge');
     const loadingEl = document.getElementById('feedLoadingIndicator');
@@ -215,7 +217,7 @@ const Posts = (() => {
       const { posts, nextCursor, hasMore } = await response.json();
 
       window.allPosts = (window.allPosts || []).concat(posts);
-      feedCursor  = nextCursor;
+      feedCursor = nextCursor;
       feedHasMore = hasMore;
 
       if (window.allPosts.length === 0) {
@@ -239,40 +241,42 @@ const Posts = (() => {
   }
 
   // Renderiza os posts na aba de perfil.
-  // Funciona da mesma forma que renderFeed, mas em outro container.
+  
+   // ALTERAÇÃO D: helper compartilhado pelas duas abas do perfil
+async function fetchListaPerfil(url) {
+  const response = await fetch(url, { headers: { ...Auth.headers() } });
+  if (!response.ok) throw new Error(`Status ${response.status}`);
 
-  //curica: Aqui a mesma coisa que o de cima, porem nao esta funcionando corretamente, tem que revisar
-  //curica: Atualizacao: Agora tem um endpoint especifico, e a logica nao fica no front
-  async function renderProfilePosts() {
-    const container = document.getElementById('profileFeed');
-    const emptyEl   = document.getElementById('profileEmpty');
+  const lista = await response.json();
+  if (!Array.isArray(lista)) throw new Error('Resposta do servidor não é uma lista');
 
-    try {
-      const response = await fetch('/api/posts/mine', {
-        headers: {...Auth.headers()}
-      });
+  return lista;
+}
 
-      if (!response.ok) throw new Error();
+// ALTERAÇÃO C: usa o helper e o renderExternalPosts já existente
+async function renderProfilePosts() {
+  try {
+    const meusPosts = await fetchListaPerfil('/api/posts/mine/postagens');
 
-      const meusPosts = await response.json();
-
-      window.meusPosts = meusPosts; //guarda na memoria os nossos posts
-
-      container.innerHTML = '';
-
-    if (meusPosts.length === 0) {
-      emptyEl.classList.remove('hidden');
-    } else {
-      emptyEl.classList.add('hidden');
-    meusPosts.forEach(post => container.appendChild(createPostCard(post)));
-    }
-
+    window.meusPosts = meusPosts;
+    renderExternalPosts(meusPosts, 'profileFeed', 'profileEmpty');
     updateStats(meusPosts);
-
-  } catch {
+  } catch (err) {
+    console.error('Erro ao carregar postagens do perfil:', err);
     UI.showToast('Erro ao carregar seus posts', 'err');
   }
 }
+   // ALTERAÇÃO E: aba Respostas, mesmo padrão da aba Postagens
+  async function renderProfileRespostas() {
+  try {
+    const respostas = await fetchListaPerfil('/api/posts/mine/respostas');
+    renderExternalPosts(respostas, 'profileRespostas', 'profileRespostasEmpty');
+  } catch (err) {
+    console.error('Erro ao carregar respostas do perfil:', err);
+    UI.showToast('Erro ao carregar suas respostas', 'err');
+  }
+}
+
 
   // Atualiza os números nos cards de estatísticas do perfil.
   function updateStats(posts) {
@@ -282,8 +286,8 @@ const Posts = (() => {
 
     // Dias únicos com pelo menos um post
     // Set() elimina datas duplicadas automaticamente
-    const uniqueDays  = new Set(posts.map(p => new Date(p.dataCriacao).toDateString()));
-    const statDaysEl  = document.getElementById('statDays');
+    const uniqueDays = new Set(posts.map(p => new Date(p.dataCriacao).toDateString()));
+    const statDaysEl = document.getElementById('statDays');
     if (statDaysEl) statDaysEl.textContent = uniqueDays.size;
   }
 
@@ -295,16 +299,16 @@ const Posts = (() => {
   //curica: aqui é a mesma coisa, tive que apenas colocar o token pra validar e o fetch
   async function handlePublish() {
     const input = document.getElementById('postInput');
-    const text  = input.value.trim();
+    const text = input.value.trim();
 
     if (!text) return;
 
     try {
-      const response = await fetch ('/api/posts', {
+      const response = await fetch('/api/posts', {
         method: 'POST',
         headers: {
-            'Content-Type': 'application/json',
-            ...Auth.headers()
+          'Content-Type': 'application/json',
+          ...Auth.headers()
         },
         body: JSON.stringify({
           content: text,
@@ -353,7 +357,7 @@ const Posts = (() => {
     if (!editingPostId) return;
 
     const textarea = document.getElementById('editTa');
-    const newText  = textarea.value.trim();
+    const newText = textarea.value.trim();
 
     if (!newText) {
       UI.showToast('O texto não pode estar vazio.', 'err');
@@ -361,7 +365,7 @@ const Posts = (() => {
     }
 
     try {
-      const response = await fetch (`/api/posts/${editingPostId}`, {
+      const response = await fetch(`/api/posts/${editingPostId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -370,12 +374,13 @@ const Posts = (() => {
         body: JSON.stringify({ content: newText })
       });
 
-      if(!response.ok) throw new Error('Erro ao editar post');
+      if (!response.ok) throw new Error('Erro ao editar post');
 
       editingPostId = null;
       UI.closeModal();
       await renderFeed();
       await renderProfilePosts();
+      await refreshCommentModalIfOpen();
       UI.showToast('Post atualizado!', 'ok');
 
     } catch (err) {
@@ -385,7 +390,7 @@ const Posts = (() => {
 
   //curica: Coloquei o endpoint para excluir um post, com a variavel do id // Modal para exclusao do post junto com a logica e o endpoint do bot
   let postIdToDelete = null;  // ID do post que será excluído
-   
+
   function openDeleteModal(postId) {
     postIdToDelete = postId;
     const modal = document.getElementById('deleteModalBackdrop');
@@ -393,43 +398,44 @@ const Posts = (() => {
       modal.classList.remove('hidden');
     }
   }
-    function closeDeleteModal() {
+  function closeDeleteModal() {
     postIdToDelete = null;
     const modal = document.getElementById('deleteModalBackdrop');
     if (modal) {
       modal.classList.add('hidden');
-     }
-  } 
-    async function executePostDeletion() {
-      if (!postIdToDelete) return;
-
-      const token = localStorage.getItem('token');
-      try {
-    const response = await fetch(`/api/posts/${postIdToDelete}`, {
-      method: 'DELETE',
-      headers: { ...Auth.headers() }
-    });
-   
-    if (!response.ok) throw new Error('Erro ao excluir o post');
-     closeDeleteModal();
-     await renderFeed();
-    await renderProfilePosts();
-    UI.showToast('Postagem excluída.', 'err');
-
-  } catch (err) {
-    UI.showToast(err.message, 'err');
+    }
   }
-}
+  async function executePostDeletion() {
+    if (!postIdToDelete) return;
 
-// 5. Deixe os ouvintes de clique preparados (coloque isso no escopo global do arquivo)
+    const token = localStorage.getItem('token');
+    try {
+      const response = await fetch(`/api/posts/${postIdToDelete}`, {
+        method: 'DELETE',
+        headers: { ...Auth.headers() }
+      });
+
+      if (!response.ok) throw new Error('Erro ao excluir o post');
+      closeDeleteModal();
+      await renderFeed();
+      await renderProfilePosts();
+      await refreshCommentModalIfOpen();
+      UI.showToast('Postagem excluída.', 'err');
+
+    } catch (err) {
+      UI.showToast(err.message, 'err');
+    }
+  }
+
+  // 5. Deixe os ouvintes de clique preparados (coloque isso no escopo global do arquivo)
   document.getElementById('deleteModalCancelBtn')?.addEventListener('click', closeDeleteModal);
   document.getElementById('deleteModalCloseBtn')?.addEventListener('click', closeDeleteModal);
-   document.getElementById('deleteModalConfirmBtn')?.addEventListener('click', executePostDeletion);
+  document.getElementById('deleteModalConfirmBtn')?.addEventListener('click', executePostDeletion);
 
   // Função para fechar o modal de comentário e restaurar o scroll via UI
-   // ALT 15 - Volta para o post anterior da pilha de navegação
-  
-   function handleBackCommentModal() {
+  // ALT 15 - Volta para o post anterior da pilha de navegação
+
+  function handleBackCommentModal() {
     const previousId = commentModalHistory.pop();
     if (previousId) {
       handleOpenPostModal(previousId, false);
@@ -443,11 +449,11 @@ const Posts = (() => {
     commentModalHistory = [];
     UI.closeCommentModal();
   }
-  
+
   // Listener do botão de fechar o modal de comentários
   document.getElementById('closeCommentModalBtn')?.addEventListener('click', () => {
-  UI.closeCommentModal();
-});
+    UI.closeCommentModal();
+  });
 
   document.getElementById('commentModalBackBtn')?.addEventListener('click', () => {
     handleBackCommentModal();
@@ -460,7 +466,7 @@ const Posts = (() => {
     try {
       const response = await fetch(`/api/posts/${postId}`, {
         method: 'DELETE',
-        headers: {...Auth.headers()}
+        headers: { ...Auth.headers() }
       });
 
       if (!response.ok) throw new Error('Erro ao excluir o post');
@@ -489,19 +495,20 @@ const Posts = (() => {
     UI.showToast('Carregando imagem…');
 
     try {
-      const dataUrl    = await Profile.readFileAsDataUrl(file);
-      pendingImageUrl  = dataUrl;
+      const url = await ImageUpload.upload(file);
+      pendingImageUrl = url;
 
       // Mostra a pré-visualização
-      document.getElementById('composePreviewImg').src = dataUrl;
+      document.getElementById('composePreviewImg').src = url;
       document.getElementById('composeImgPreview').classList.remove('hidden');
       document.querySelector('.img-tool-btn').classList.add('has-image');
 
       UI.showToast('Imagem pronta para publicar!', 'ok');
 
     } catch (err) {
-      console.error('Erro ao carregar imagem:', err);
-      UI.showToast('Erro ao carregar a imagem.', 'err');
+      console.error(err.message);
+      UI.showToast(err.message);
+      document.getElementById('imgInput').value = '';
     }
   }
 
@@ -510,17 +517,100 @@ const Posts = (() => {
     pendingImageUrl = null;
 
     const previewContainer = document.getElementById('composeImgPreview');
-    const previewImg       = document.getElementById('composePreviewImg');
-    const imgInput         = document.getElementById('imgInput');
-    const imgToolBtn       = document.querySelector('.img-tool-btn');
+    const previewImg = document.getElementById('composePreviewImg');
+    const imgInput = document.getElementById('imgInput');
+    const imgToolBtn = document.querySelector('.img-tool-btn');
 
     if (previewContainer) previewContainer.classList.add('hidden');
-    if (previewImg)       previewImg.src = '';
-    if (imgInput)         imgInput.value = '';  // permite selecionar o mesmo arquivo de novo
-    if (imgToolBtn)       imgToolBtn.classList.remove('has-image');
+    if (previewImg) previewImg.src = '';
+    if (imgInput) imgInput.value = '';  // permite selecionar o mesmo arquivo de novo
+    if (imgToolBtn) imgToolBtn.classList.remove('has-image');
   }
 
+  // Envia a imagem escolhida no modal de comentário e mostra a prévia.
+  async function handleCommentImageSelect(file) {
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      UI.showToast('Por favor, selecione apenas imagens.', 'err');
+      return;
+    }
+
+    UI.showToast('Carregando imagem…');
+
+    try {
+      const url = await ImageUpload.upload(file);
+      pendingCommentImageUrl = url;
+
+      document.getElementById('commentPreviewImg').src = url;
+      document.getElementById('commentImgPreview').classList.remove('hidden');
+      document.querySelector('.comment-img-btn').classList.add('has-image');
+
+      UI.showToast('Imagem pronta para enviar!', 'ok');
+
+    } catch (err) {
+      console.error(err.message);
+      UI.showToast(err.message, 'err');
+      document.getElementById('commentImgInput').value = '';
+    }
+  }
+
+  function clearPendingCommentImage() {
+    pendingCommentImageUrl = null;
+
+    const previewContainer = document.getElementById('commentImgPreview');
+    const previewImg = document.getElementById('commentPreviewImg');
+    const imgInput = document.getElementById('commentImgInput');
+    const imgToolBtn = document.querySelector('.comment-img-btn');
+
+    if (previewContainer) previewContainer.classList.add('hidden');
+    if (previewImg) previewImg.src = '';
+    if (imgInput) imgInput.value = '';  // permite selecionar o mesmo arquivo de novo
+    if (imgToolBtn) imgToolBtn.classList.remove('has-image');
+  }
   
+    // Envia a imagem escolhida no modal de comentário e mostra a prévia.
+  async function handleCommentImageSelect(file) {
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      UI.showToast('Por favor, selecione apenas imagens.', 'err');
+      return;
+    }
+
+    UI.showToast('Carregando imagem…');
+
+    try {
+      const url = await ImageUpload.upload(file);
+      pendingCommentImageUrl = url;
+
+      document.getElementById('commentPreviewImg').src = url;
+      document.getElementById('commentImgPreview').classList.remove('hidden');
+      document.querySelector('.comment-img-btn').classList.add('has-image');
+
+      UI.showToast('Imagem pronta para enviar!', 'ok');
+
+    } catch (err) {
+      console.error(err.message);
+      UI.showToast(err.message, 'err');
+      document.getElementById('commentImgInput').value = '';
+    }
+  }
+
+  function clearPendingCommentImage() {
+    pendingCommentImageUrl = null;
+
+    const previewContainer = document.getElementById('commentImgPreview');
+    const previewImg = document.getElementById('commentPreviewImg');
+    const imgInput = document.getElementById('commentImgInput');
+    const imgToolBtn = document.querySelector('.comment-img-btn');
+
+    if (previewContainer) previewContainer.classList.add('hidden');
+    if (previewImg) previewImg.src = '';
+    if (imgInput) imgInput.value = '';
+    if (imgToolBtn) imgToolBtn.classList.remove('has-image');
+  }
+
   // ── Contador de caracteres ───────────────────────────────────
 
   function updateCharCounter(counterId, inputEl, maxLength) {
@@ -534,28 +624,29 @@ const Posts = (() => {
     if (remaining <= 20) counterEl.classList.add('danger');
     else if (remaining <= 80) counterEl.classList.add('warn');
   }
-    function renderExternalPosts(posts, containerId, emptyId) {
+  function renderExternalPosts(posts, containerId, emptyId) {
     const container = document.getElementById(containerId);
-    const emptyEl   = document.getElementById(emptyId);
- 
+    const emptyEl = document.getElementById(emptyId);
+
     container.innerHTML = '';
- 
+
     if (!posts || posts.length === 0) {
       emptyEl.classList.remove('hidden');
       return;
     }
- 
+
     emptyEl.classList.add('hidden');
     posts.forEach(post => container.appendChild(createPostCard(post)));
   }
   // ── Modal de comentários ─────────────────────────────────────
   async function handleOpenPostModal(postId, pushToHistory = true) {
-  if (pushToHistory && activeCommentPostId && activeCommentPostId !== postId) {
-    commentModalHistory.push(activeCommentPostId);
-  }
-  activeCommentPostId = postId;
-   
-  const backBtn = document.getElementById('commentModalBackBtn');
+    clearPendingCommentImage();
+    if (pushToHistory && activeCommentPostId && activeCommentPostId !== postId) {
+      commentModalHistory.push(activeCommentPostId);
+    }
+    activeCommentPostId = postId;
+
+    const backBtn = document.getElementById('commentModalBackBtn');
     if (backBtn) backBtn.classList.toggle('hidden', commentModalHistory.length === 0);
 
     try {
@@ -567,7 +658,7 @@ const Posts = (() => {
 
       const { post, comentarios } = await response.json();
 
-            const originalPostContainer = document.getElementById('commentModalOriginalPost');
+      const originalPostContainer = document.getElementById('commentModalOriginalPost');
       if (originalPostContainer) {
         // ALT  CLAUDE - Reutiliza createPostCard() (mesma função usada no feed e nas
         // respostas) em vez de montar HTML manual, que nunca incluía o footer com
@@ -589,77 +680,88 @@ const Posts = (() => {
         }
       }
 
-const commentFormAva = document.getElementById('commentFormAva');
-if (commentFormAva) {
-  commentFormAva.innerHTML = '';
+      const commentFormAva = document.getElementById('commentFormAva');
+      if (commentFormAva) {
+        commentFormAva.innerHTML = '';
 
-  try {
-    const meResponse = await fetch('/api/usuarios/me', {
-      headers: { ...Auth.headers() }
-    });
+        try {
+          const meResponse = await fetch('/api/usuarios/me', {
+            headers: { ...Auth.headers() }
+          });
 
-    if (meResponse.ok) {
-      const me = await meResponse.json();
+          if (meResponse.ok) {
+            const me = await meResponse.json();
 
-      if (me.img_perfil) {
-        const img = document.createElement('img');
-        img.src = me.img_perfil;
-        img.alt = 'Seu avatar';
-        commentFormAva.appendChild(img);
-      } else {
-        const initials = Profile.getInitials(me.username || me.name || 'U');
-        commentFormAva.textContent = initials;
+            if (me.img_perfil) {
+              const img = document.createElement('img');
+              img.src = me.img_perfil;
+              img.alt = 'Seu avatar';
+              commentFormAva.appendChild(img);
+            } else {
+              const initials = Profile.getInitials(me.username || me.name || 'U');
+              commentFormAva.textContent = initials;
+            }
+          }
+        } catch {
+          // fallback para iniciais se a requisição falhar
+          const profile = Storage.getProfile();
+          commentFormAva.textContent = Profile.getInitials(profile.name || profile.username || 'U');
+        }
       }
-    }
-  } catch {
-    // fallback para iniciais se a requisição falhar
-    const profile = Storage.getProfile();
-    commentFormAva.textContent = Profile.getInitials(profile.name || profile.username || 'U');
-  }
-}
 
-UI.openCommentModal();
+      UI.openCommentModal();
 
     } catch (err) {
       console.error('Erro ao abrir modal de post:', err);
       UI.showToast('Erro ao carregar os comentários do post.', 'err');
     }
   }
- 
+
   // Authorization: Bearer. Trocado para credentials: 'include' + Csrf.headers(),
-async function handleCreateComment(conteudo) {
-  // ALTERAÇÃO 2 - Trocado activePostId por activeCommentPostId.
-  if (!activeCommentPostId || !conteudo.trim()) return;
+  async function handleCreateComment(conteudo) {
+    // ALTERAÇÃO 2 - Trocado activePostId por activeCommentPostId.
+    if (!activeCommentPostId || !conteudo.trim()) return;
 
-  try {
-    const response = await fetch(`/api/posts/${activeCommentPostId}/comentarios`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...Auth.headers()
-      },
-      body: JSON.stringify({ content: conteudo.trim() })
-    });
+    try {
+      const response = await fetch(`/api/posts/${activeCommentPostId}/comentarios`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...Auth.headers()
+        },
+          body: JSON.stringify({ content: conteudo.trim(), mediaUrl: pendingCommentImageUrl })
+      });
 
-    if (!response.ok) throw new Error('Erro ao enviar comentário');
+      if (!response.ok) throw new Error('Erro ao enviar comentário');
 
-    const inputEl = document.getElementById('commentInput');
-    if (inputEl) inputEl.value = '';
+      clearPendingCommentImage();
 
-    // ALTERAÇÃO 2 - Trocado openCommentModal por handleOpenPostModal.
-    // openCommentModal não existe mais — foi substituída por handleOpenPostModal.
-    await handleOpenPostModal(activeCommentPostId);
-    await renderFeed();
+      const inputEl = document.getElementById('commentInput');
+      if (inputEl) inputEl.value = '';
 
-  } catch (err) {
-    console.error('Erro ao criar comentário:', err);
-    UI.showToast(err.message, 'err');
+      // ALTERAÇÃO 2 - Trocado openCommentModal por handleOpenPostModal.
+      // openCommentModal não existe mais — foi substituída por handleOpenPostModal.
+      await handleOpenPostModal(activeCommentPostId);
+      await renderFeed();
+
+    } catch (err) {
+      console.error('Erro ao criar comentário:', err);
+      UI.showToast(err.message, 'err');
+    }
   }
-}
- 
+
+  async function refreshCommentModalIfOpen() {
+    const modal = document.getElementById('commentModal');
+    if (!modal || modal.classList.contains('hidden') || !activeCommentPostId)
+      return;
+
+    await handleOpenPostModal(activeCommentPostId);
+    
+  }
+
   async function handleLikeToggle(postId, buttonEl) {
     const countEl = buttonEl.querySelector('.int-count');
- 
+
     try {
       const response = await fetch(`/api/posts/${postId}/curtida`, {
         method: 'POST',
@@ -669,11 +771,11 @@ async function handleCreateComment(conteudo) {
           ...Auth.headers()
         }
       });
- 
+
       if (!response.ok) throw new Error('Erro na requisição de curtida');
- 
+
       const data = await response.json();
- 
+
       buttonEl.classList.toggle('active', data.curtido);
       if (countEl) countEl.textContent = data.total;
 
@@ -684,30 +786,61 @@ async function handleCreateComment(conteudo) {
         const otherCount = otherBtn.querySelector('.int-count');
         if (otherCount) otherCount.textContent = data.total;
       });
- 
+
     } catch (err) {
       console.error('Erro ao curtir post:', err);
     }
   }
  
- 
+   // - Abas do filtro entre posts e respostas 
+
+     // ALTERAÇÃO F: troca de aba Postagens | Respostas
+function activateProfileTab(tabName) {
+  const btnPostagens   = document.querySelector('[data-profile-tab="postagens"]');
+  const btnRespostas   = document.querySelector('[data-profile-tab="respostas"]');
+  const feedPosts      = document.getElementById('profileFeed');
+  const feedRespostas  = document.getElementById('profileRespostas');
+  const emptyPosts     = document.getElementById('profileEmpty');
+  const emptyRespostas = document.getElementById('profileRespostasEmpty');
+
+  const isPostagens = tabName === 'postagens';
+
+  btnPostagens.classList.toggle('active', isPostagens);
+  btnRespostas.classList.toggle('active', !isPostagens);
+  btnPostagens.setAttribute('aria-selected', String(isPostagens));
+  btnRespostas.setAttribute('aria-selected', String(!isPostagens));
+
+  feedPosts.classList.toggle('hidden', !isPostagens);
+  feedRespostas.classList.toggle('hidden', isPostagens);
+
+  // O estado vazio só aparece quando renderExternalPosts decide mostrá-lo
+  emptyPosts.classList.add('hidden');
+  emptyRespostas.classList.add('hidden');
+
+  if (!isPostagens) {
+    renderProfileRespostas();
+  }
+}
   // ── API pública ──────────────────────────────────────────────
- 
+
   return {
-    renderFeed,
-    loadMoreFeed,
-    renderProfilePosts,
-    renderExternalPosts,
-    updateStats,
-    handlePublish,
-    openEditModal,
-    handleSaveEdit,
-    handleImageSelect,
-    clearPendingImage,
-    updateCharCounter,
-    handleOpenPostModal,
-    handleCreateComment,
-    handleLikeToggle,
-  };
- 
+  renderFeed,
+  loadMoreFeed,
+  renderProfilePosts,
+  renderProfileRespostas,  
+  activateProfileTab,      
+  renderExternalPosts,
+  updateStats,
+  handlePublish,
+  openEditModal,
+  handleSaveEdit,
+  handleImageSelect,
+  clearPendingImage,
+  updateCharCounter,
+  handleOpenPostModal,
+  handleCreateComment,
+  handleLikeToggle,  
+  handleCommentImageSelect,    
+  clearPendingCommentImage,
+};
 })();

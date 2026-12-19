@@ -330,30 +330,43 @@
           </div>
         </div>
 
+         <!-- Posts do usuário no perfil -->
+        <div role="region" aria-label="Suas postagens">
 
-        <!-- Posts do usuário no perfil -->
-         <div class = "profile-tabs-container">
-         <div class="profile-tabs">
-           <button class ="tab=btn-active" data-tab="postagens">
-             Postagens
-           </button>
-         <button class="tab-btn" data-tab="respostas">
-             Respostas
-           </button>
-         </div>
-         
-         <div class ="profile-content">
-          <!-- Conteudo dinamicamente att-->
-         </div>
-        </div>
-        
-    </section>
+          <!-- ALTERAÇÃO 1: abas internas, com data-profile-tab (não data-tab) -->
+          <div class="profile-tabs" role="tablist">
+            <button class="profile-tab-btn active" data-profile-tab="postagens" role="tab" aria-selected="true">Postagens</button>
+            <button class="profile-tab-btn" data-profile-tab="respostas" role="tab" aria-selected="false">Respostas</button>
+          </div>
 
+          <div class="section-head">
+            <span class="section-title">Suas postagens</span>
+            <div class="section-divider" aria-hidden="true"></div>
+          </div>
 
-  </main>
+          <div class="feed-list" id="profileFeed" role="feed"></div>
 
+          <div class="empty-state hidden" id="profileEmpty" role="status">
+            <div class="empty-ico" aria-hidden="true">✏️</div>
+            <h3>Sem postagens ainda</h3>
+            <p>Publique algo no feed!</p>
+          </div>
 
-  <!-- ── Barra de navegação mobile  -->
+          <div class="feed-list hidden" id="profileRespostas" role="feed"></div>
+          <div class="empty-state hidden" id="profileRespostasEmpty" role="status">
+            <div class="empty-ico" aria-hidden="true">💬</div>
+            <h3>Sem respostas ainda</h3>
+            <p>Responda a alguma postagem para vê-la aqui.</p>
+          </div>
+
+        </div><!-- ALTERAÇÃO 2: fecha div "Suas postagens" -->
+
+      </div><!-- ALTERAÇÃO 3: fecha .profile-wrap -->
+    </section><!-- ALTERAÇÃO 4: fecha #tab-profile -->
+
+  </main><!-- ALTERAÇÃO 5: fecha main ANTES da bottom-bar -->
+
+  <!-- ── Barra de navegação mobile  (ALTERAÇÃO 6: agora é irmã de main, dentro de .app-shell) -->
   <nav class="bottom-bar" id="bottomBar" role="navigation" aria-label="Navegação mobile">
 
     <button class="bottom-btn active" data-tab="feed" aria-label="Feed" aria-current="page">
@@ -391,8 +404,7 @@
 
   </nav>
 
-
-</div><!-- /app-shell -->
+ </div> </app-shell -->
 
 <!-- Modal de edição de post -->
 <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -457,6 +469,7 @@
     </div>
  
 <form id="commentForm" class="comment-form">
+
   <!-- ALTERAÇÃO 2 - Claude: Adicionado .comment-form-row para alinhar
        o avatar do usuário logado ao lado do campo de resposta -->
   <div class="comment-form-row">
@@ -471,8 +484,21 @@
         required
         autocomplete="off"
       />
+      <label for="commentImgInput" class="tool-btn comment-img-btn" title="Anexar imagem" aria-label="Anexar imagem ao comentário">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </svg>
+      </label>
+      <input type="file" id="commentImgInput" accept="image/*" aria-hidden="true"/>
       <button type="submit" class="btn-primary btn-sm" id="btnSubmitComment">Responder</button>
     </div>
+  </div>
+
+  <div id="commentImgPreview" class="compose-img-preview hidden">
+    <img id="commentPreviewImg" src="" alt="Prévia da imagem do comentário"/>
+    <button type="button" class="remove-img-btn" id="removeCommentImgBtn" title="Remover imagem" aria-label="Remover imagem">✕</button>
   </div>
 </form>
  
@@ -489,6 +515,7 @@
 <div class="toast" id="toast" role="alert" aria-live="polite" aria-atomic="true"></div>
 
 <script src="../js/auth.js"></script>
+<script src="../js/upload.js"></script>
 <script src="../js/security.js"></script>
 <script src="../js/storage.js"></script>
 <script src="../js/profile.js"></script>
