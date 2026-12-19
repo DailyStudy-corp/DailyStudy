@@ -568,7 +568,48 @@ async function renderProfilePosts() {
     if (imgInput) imgInput.value = '';  // permite selecionar o mesmo arquivo de novo
     if (imgToolBtn) imgToolBtn.classList.remove('has-image');
   }
+  
+    // Envia a imagem escolhida no modal de comentário e mostra a prévia.
+  async function handleCommentImageSelect(file) {
+    if (!file) return;
 
+    if (!file.type.startsWith('image/')) {
+      UI.showToast('Por favor, selecione apenas imagens.', 'err');
+      return;
+    }
+
+    UI.showToast('Carregando imagem…');
+
+    try {
+      const url = await ImageUpload.upload(file);
+      pendingCommentImageUrl = url;
+
+      document.getElementById('commentPreviewImg').src = url;
+      document.getElementById('commentImgPreview').classList.remove('hidden');
+      document.querySelector('.comment-img-btn').classList.add('has-image');
+
+      UI.showToast('Imagem pronta para enviar!', 'ok');
+
+    } catch (err) {
+      console.error(err.message);
+      UI.showToast(err.message, 'err');
+      document.getElementById('commentImgInput').value = '';
+    }
+  }
+
+  function clearPendingCommentImage() {
+    pendingCommentImageUrl = null;
+
+    const previewContainer = document.getElementById('commentImgPreview');
+    const previewImg = document.getElementById('commentPreviewImg');
+    const imgInput = document.getElementById('commentImgInput');
+    const imgToolBtn = document.querySelector('.comment-img-btn');
+
+    if (previewContainer) previewContainer.classList.add('hidden');
+    if (previewImg) previewImg.src = '';
+    if (imgInput) imgInput.value = '';
+    if (imgToolBtn) imgToolBtn.classList.remove('has-image');
+  }
 
   // ── Contador de caracteres ───────────────────────────────────
 
@@ -688,7 +729,7 @@ async function renderProfilePosts() {
           'Content-Type': 'application/json',
           ...Auth.headers()
         },
-        body: JSON.stringify({ content: conteudo.trim(), mediaUrl: pendingCommentImageUrl })
+          body: JSON.stringify({ content: conteudo.trim(), mediaUrl: pendingCommentImageUrl })
       });
 
       if (!response.ok) throw new Error('Erro ao enviar comentário');
@@ -798,6 +839,8 @@ function activateProfileTab(tabName) {
   updateCharCounter,
   handleOpenPostModal,
   handleCreateComment,
-  handleLikeToggle,
+  handleLikeToggle,  
+  handleCommentImageSelect,    
+  clearPendingCommentImage,
 };
 })();

@@ -5,62 +5,42 @@ import com.dailystudy.backend.model.Post;
 import com.dailystudy.backend.model.Usuario;
 import com.dailystudy.backend.service.CurtidaService;
 import com.dailystudy.backend.service.PostService;
-<<<<<<< HEAD
-import com.dailystudy.backend.util.ImageUrlValidator;
-=======
-import com.dailystudy.backend.service.TokenService;
 import com.dailystudy.backend.util.MediaValidator;
->>>>>>> branch-teste
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/posts")
-@RequiredArgsConstructor // ALt injecao or constructor no lugar do autowired
+@RequiredArgsConstructor
 @CrossOrigin(origins = "*")
 public class PostController {
 
-<<<<<<< HEAD
     private final PostService postService;
     private final CurtidaService curtidaService;
-    private final ImageUrlValidator imageUrlValidator;
 
-    @PostMapping
-    public ResponseEntity<Post> postar(@Valid @RequestBody PostCreateDTO dto, @AuthenticationPrincipal Usuario usuarioLogado) {
-
-=======
-     private final PostService postService;
-     private final CurtidaService curtidaService;
-    
     @PostMapping
     public ResponseEntity<Post> postar(@Valid @RequestBody PostCreateDTO dto, @AuthenticationPrincipal Usuario usuarioLogado) {
         if (!MediaValidator.isSafeImage(dto.mediaUrl())) {
             return ResponseEntity.badRequest().build();
         }
->>>>>>> branch-teste
+
         Post novoPost = postService.criarPost(dto, usuarioLogado.getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(novoPost);
     }
 
-    
     @PutMapping("/{id}")
     public ResponseEntity<Post> editarPost(@PathVariable String id, @Valid @RequestBody EditarPostDTO dto, @AuthenticationPrincipal Usuario usuarioLogado) {
-<<<<<<< HEAD
-
-=======
-        // ALTERAÇÃO 7: @Valid movido para o @RequestBody (antes estava no @PathVariable, onde não tem efeito).
         if (!MediaValidator.isSafeImage(dto.mediaUrl())) {
             return ResponseEntity.badRequest().build();
         }
->>>>>>> branch-teste
+
         Post post = postService.editarPost(id, dto, usuarioLogado.getId());
         return ResponseEntity.ok(post);
     }
@@ -71,20 +51,16 @@ public class PostController {
         return ResponseEntity.noContent().build();
     }
 
-    // ALTERAÇÃO 8: /mine agora passa usuarioLogado.getId() como segundo argumento
-    // (listarFeedAutor agora pede autorId e usuarioLogadoId).
     @GetMapping("/mine")
     public ResponseEntity<List<PostFeedDTO>> listarFeedAutor(@AuthenticationPrincipal Usuario usuarioLogado) {
         return ResponseEntity.ok(postService.listarFeedAutor(usuarioLogado.getId(), usuarioLogado.getId()));
     }
 
-    // ALTERAÇÃO 9: novo endpoint de postagens do usuário logado (substitui "/meus").
     @GetMapping("/mine/postagens")
     public ResponseEntity<List<PostFeedDTO>> minhasPostagens(@AuthenticationPrincipal Usuario usuarioLogado) {
         return ResponseEntity.ok(postService.listarPostagensDoAutor(usuarioLogado.getId(), usuarioLogado.getId()));
     }
 
-    // ALTERAÇÃO 10: novo endpoint de respostas do usuário logado (substitui "/minhas-respostas").
     @GetMapping("/mine/respostas")
     public ResponseEntity<List<PostFeedDTO>> minhasRespostas(@AuthenticationPrincipal Usuario usuarioLogado) {
         return ResponseEntity.ok(postService.listarRespostasDoAutor(usuarioLogado.getId(), usuarioLogado.getId()));
@@ -96,13 +72,7 @@ public class PostController {
     }
 
     @PostMapping("/{id}/comentarios")
-<<<<<<< HEAD
-    public ResponseEntity<Post> comentar(@PathVariable String id, @Valid @RequestBody ComentarioDTO dto, @AuthenticationPrincipal Usuario usuarioLogado){
-
-=======
     public ResponseEntity<Post> comentar(@PathVariable String id, @Valid @RequestBody ComentarioDTO dto, @AuthenticationPrincipal Usuario usuarioLogado) {
-        // ALTERAÇÃO 11: @Valid movido para o @RequestBody (mesmo motivo da ALTERAÇÃO 7).
->>>>>>> branch-teste
         Post comentario = postService.criarComentario(id, dto, usuarioLogado.getId());
         return ResponseEntity.ok(comentario);
     }
@@ -122,14 +92,13 @@ public class PostController {
     @GetMapping
     public ResponseEntity<FeedPageDTO> listarPosts(
             @RequestParam(required = false) String cursor,
-            @RequestParam(defaultValue = "20") int limit, // ALTERAÇÃO 12: removido @Max(50) (sem @Validated não tinha efeito)
+            @RequestParam(defaultValue = "20") int limit,
             Authentication authentication
     ) {
         Long usuarioLogadoId = extrairUsuarioId(authentication);
         return ResponseEntity.ok(postService.listarFeedCursor(cursor, limit, usuarioLogadoId));
     }
 
-    // ALTERAÇÃO 13: método auxiliar que substitui o bloco repetido de 3 linhas nos endpoints de leitura.
     private Long extrairUsuarioId(Authentication authentication) {
         if (authentication != null && authentication.getPrincipal() instanceof Usuario usuario) {
             return usuario.getId();

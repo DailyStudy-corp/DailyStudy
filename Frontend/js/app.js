@@ -160,7 +160,9 @@ document.addEventListener('DOMContentLoaded', async () => {
    
    // Envio de comentários via formulário
 // ALTERAÇÃO 1: envolvido em função própria, para que um erro antes não impeça o registro
+ // ALTERAÇÃO 1: envolvido em função própria, para que um erro antes não impeça o registro
 function ligarModalComentarios() {
+  // Envio do comentário (da branch-teste)
   const commentForm = document.getElementById('commentForm');
   if (commentForm) {
     commentForm.addEventListener('submit', event => {
@@ -171,8 +173,7 @@ function ligarModalComentarios() {
     });
   }
 
-<<<<<<< HEAD
-  //Adicionar imagem no comentario
+  // Imagem no comentário (da develop)
   const commentImgInput = document.getElementById('commentImgInput');
   if (commentImgInput) {
     commentImgInput.addEventListener('change', event => {
@@ -181,25 +182,27 @@ function ligarModalComentarios() {
     });
   }
 
-  //Remover a imagem do comentario
+  // Remover imagem do comentário (da develop)
   const removeCommentImgBtn = document.getElementById('removeCommentImgBtn');
-    if (removeCommentImgBtn) {
+  if (removeCommentImgBtn) {
     removeCommentImgBtn.addEventListener('click', () => Posts.clearPendingCommentImage());
   }
 
-  // Fechar modal de comentários pelo botão de fechar (X) ou botão Cancelar
+  // Botão X / Cancelar (da develop)
   const closeCommentModalBtn = document.getElementById('closeCommentModalBtn');
   if (closeCommentModalBtn) {
     closeCommentModalBtn.addEventListener('click', () => {
       const modal = document.getElementById('commentModal');
       if (modal) modal.classList.add('hidden');
-=======
+    });
+  }
+
+  // Clique no fundo do modal (da branch-teste)
   const commentModal = document.getElementById('commentModal');
   if (commentModal) {
     // ALTERAÇÃO 2: clique no fundo fecha via UI, que já sabe limpar o estado
     commentModal.addEventListener('click', event => {
       if (event.target === commentModal) UI.closeCommentModal();
->>>>>>> branch-teste
     });
   }
 }
