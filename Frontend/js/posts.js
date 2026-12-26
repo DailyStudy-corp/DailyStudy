@@ -198,7 +198,6 @@ const Posts = (() => {
 
     const feedEl = document.getElementById('feedList');
     const emptyEl = document.getElementById('feedEmpty');
-    const badgeEl = document.getElementById('postBadge');
     const loadingEl = document.getElementById('feedLoadingIndicator');
 
     if (loadingEl) loadingEl.classList.remove('hidden');
@@ -221,12 +220,10 @@ const Posts = (() => {
 
       if (window.allPosts.length === 0) {
         emptyEl.classList.remove('hidden');
-        badgeEl.textContent = '0 posts';
         return;
       }
 
       emptyEl.classList.add('hidden');
-      badgeEl.textContent = `${window.allPosts.length} post${window.allPosts.length !== 1 ? 's' : ''}`;
 
       posts.forEach(post => feedEl.appendChild(createPostCard(post)));
 

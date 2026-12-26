@@ -84,19 +84,6 @@
 .search-clear-btn:hover { background: var(--danger); }
 
 
-/* ─── Campo de busca inline no feed ──────────────────────────── */
-
-.feed-search-bar { margin-bottom: 20px; }
-
-/* Contador de resultados abaixo do campo (ex: "3 posts encontrados") */
-.feed-search-count {
-  font-size: 0.73rem;
-  color: var(--ink-3);
-  text-align: center;
-  margin-top: 6px;
-  min-height: 18px;
-}
-
 
 /* ─── Aba de busca ───────────────────────────────────────────── */
 

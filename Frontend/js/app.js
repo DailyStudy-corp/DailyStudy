@@ -305,96 +305,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-
-  // ── Busca inline no feed ─────────────────────────────────────
-
-  const feedSearchInput = document.getElementById('feedSearchInput');
-  const feedSearchBox   = document.getElementById('feedSearchBox');
-  const feedSearchClear = document.getElementById('feedSearchClear');
-
-  feedSearchInput.addEventListener('input', () => {
-    const query = feedSearchInput.value;
-
-    // Mostra/esconde o botão ✕ conforme há texto ou não
-    feedSearchBox.classList.toggle('has-value', query.length > 0);
-
-    if (query.trim()) {
-      // Busca ativa: esconde o compose e filtra os posts
-      document.getElementById('compose').classList.add('hidden');
-      filterFeedPosts(query);
-    } else {
-      // Busca vazia: restaura o estado normal do feed
-      document.getElementById('compose').classList.remove('hidden');
-      document.getElementById('feedSearchCount').classList.add('hidden');
-      Posts.renderFeed();
-    }
-  });
-
-  // Botão ✕ limpa a busca do feed
-  feedSearchClear.addEventListener('click', () => {
-    feedSearchInput.value = '';
-    feedSearchBox.classList.remove('has-value');
-    document.getElementById('compose').classList.remove('hidden');
-    document.getElementById('feedSearchCount').classList.add('hidden');
-    Posts.renderFeed();
-    feedSearchInput.focus();
-  });
-
-  // Filtra os posts do feed com base na query e atualiza o contador.
-  // Estratégia: renderiza todos os posts e remove os que não batem.
-    async function filterFeedPosts(query) {
-    // Aguarda 320ms (ligeiramente acima do debounce de 300ms do Search)
-    // para garantir que a busca já terminou antes de renderizar
-    setTimeout(async () => {
-      let results;
-      try {
-        results = await Search.buscarPosts(query);
-      } catch (err) {
-        console.error('Erro ao filtrar o feed:', err);
-        return;
-      }
-
-      const feedEl    = document.getElementById('feedList');
-      const emptyEl   = document.getElementById('feedEmpty');
-      const countEl   = document.getElementById('feedSearchCount');
-
-      // Atualiza o contador
-      const count = results.length;
-      countEl.textContent = count === 0
-        ? 'Nenhum post encontrado'
-        : `${count} post${count !== 1 ? 's' : ''} encontrado${count !== 1 ? 's' : ''}`;
-      countEl.classList.remove('hidden');
-
-      if (count === 0) {
-        feedEl.innerHTML = '';
-        emptyEl.classList.remove('hidden');
-        emptyEl.querySelector('h3').textContent = 'Nenhum resultado';
-        emptyEl.querySelector('p').textContent  = `Nenhum post contém "${query}".`;
-        return;
-      }
-
-      emptyEl.classList.add('hidden');
-
-      // Renderiza todos os posts e remove os que não estão nos resultados
-      Posts.renderFeed();
-      const matchingIds = new Set(results.map(r => r.post.id));
-      document.querySelectorAll('#feedList [data-id]').forEach(postEl => {
-        if (!matchingIds.has(postEl.dataset.id)) {
-          postEl.remove();
-        }
-      });
-
-    }, 320);
-  }
-
   const feedSentinel = document.getElementById('feedSentinel');
 
   if (feedSentinel) {
     const feedObserver = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
-        const buscaAtiva = document.getElementById('feedSearchInput').value.trim().length > 0;
-        if (!buscaAtiva) Posts.loadMoreFeed();
+        Posts.loadMoreFeed();
         
         }
       });
