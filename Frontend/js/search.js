@@ -80,12 +80,6 @@ const Search = (() => {
     return response.json();
   }
 
-  async function buscarPosts(query) {
-    
-    const resultado = await buscarBackend(query);
-    return resultado.posts;
-  }
-
   // Descobre em qual campo a query bateu, só pra escolher o badge do card.
   // Aproximação (substring, não a mesma tokenização do índice)
   function campoCorrespondente(usuario, query) {
